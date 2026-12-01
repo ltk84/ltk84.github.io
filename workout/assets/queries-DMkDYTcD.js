@@ -1,4 +1,4 @@
-import{u as l}from"./useQuery-Ds7F__cn.js";import{s as a}from"./index-Dgxe-I0Z.js";function x(){return l({queryKey:["sessions","active"],queryFn:async()=>{const{data:s,error:e}=await a.from("sessions").select("*, workout_plans(name)").is("completed_at",null).order("created_at",{ascending:!1}).limit(1).maybeSingle();if(e)throw new Error(`Failed to fetch active session: ${e.message}`);return s}})}function y(s){return l({queryKey:["sessions",s,"exercises"],queryFn:async()=>{const{data:e,error:r}=await a.from("sessions").select(`
+import{u as l}from"./useQuery-ZBGp8gT3.js";import{s as a}from"./index-COObZ7uf.js";function x(){return l({queryKey:["sessions","active"],queryFn:async()=>{const{data:s,error:e}=await a.from("sessions").select("*, workout_plans(name)").is("completed_at",null).order("created_at",{ascending:!1}).limit(1).maybeSingle();if(e)throw new Error(`Failed to fetch active session: ${e.message}`);return s}})}function y(s){return l({queryKey:["sessions",s,"exercises"],queryFn:async()=>{const{data:e,error:r}=await a.from("sessions").select(`
           id,
           plan_id,
           session_date,
