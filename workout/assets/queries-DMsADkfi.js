@@ -1,4 +1,4 @@
-import{u as y}from"./useQuery-BF2GBaHx.js";import{s as w}from"./index-CDzCUqVE.js";import{g as f}from"./equipment-dn7oyoa5.js";function W(t){return y({queryKey:["exercise-history",t],queryFn:async()=>{const{data:c,error:a}=await w.from("session_exercises").select(`
+import{u as y}from"./useQuery-9bptKe72.js";import{s as w}from"./index-D7fIngVN.js";import{g as f}from"./equipment-dn7oyoa5.js";function W(t){return y({queryKey:["exercise-history",t],queryFn:async()=>{const{data:c,error:a}=await w.from("session_exercises").select(`
           session_id,
           exercise_id,
           sessions (
