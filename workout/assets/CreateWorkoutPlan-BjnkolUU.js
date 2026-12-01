@@ -1,1 +1,0 @@
-import{j as o}from"./index-C1F3CMJP.js";import{W as r}from"./WorkoutPlanForm-BsqcSRnR.js";import"./mutations-VHIh5t5Y.js";import"./useMutation-8DP61Zz7.js";import"./queries-JsKT4xIC.js";import"./useQuery-CL29GmQP.js";import"./queries-BfZps1CA.js";function s(){return o.jsx(r,{mode:"create"})}export{s as default};
