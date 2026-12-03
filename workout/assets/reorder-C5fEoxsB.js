@@ -1,0 +1,1 @@
+function a(e,o,i){const n=e.findIndex(d=>d.id===o),t=n+i;if(n<0||t<0||t>=e.length)return null;const r=[...e];return[r[n],r[t]]=[r[t],r[n]],r}function c(e,o){const i=new Map(o.map((n,t)=>[n,t]));return[...e].sort((n,t)=>(i.get(n.id)??1/0)-(i.get(t.id)??1/0)).map((n,t)=>({...n,order_index:t}))}export{a as m,c as w};
