@@ -1,1 +1,0 @@
-import{j as r}from"./index-ZSXm07hw.js";import{E as e}from"./ExerciseForm-KtopAZwP.js";import"./useMutation-u7J-_5HB.js";import"./muscleGroups-CHlfBXId.js";function s(){return r.jsx(e,{mode:"create"})}export{s as default};
