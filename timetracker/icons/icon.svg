@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- full bleed so it also works as a maskable icon; the mark stays in the middle 60% -->
+  <rect width="512" height="512" fill="#15794B"/>
+  <circle cx="256" cy="256" r="128" fill="none" stroke="#fff" stroke-width="30"/>
+  <path d="M256 184v76l52 34" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="14" stroke-dasharray="34 26" stroke-linecap="round"/>
+</svg>
