@@ -145,14 +145,77 @@ test('a newer Anki snapshot replaces only what it knows better', () => {
 test('a round mixes due and new cards and respects the daily limit', () => {
   const s = core.emptyState();
   s.s.fresh = 3;
-  assert.strictEqual(core.todayRound(C, s, 0, 20, NOW).length, 3);
+  assert.strictEqual(core.makeRound(C, s, 0, 'today', 20, NOW).length, 3);
   C.slice(0, 40).forEach((c) => { s.c[c.id] = [2, TODAY, 5, 2500, 0, 3, 0, NOW - 5 * 86400000]; });
-  const round = core.todayRound(C, s, 0, 20, NOW);
+  const round = core.makeRound(C, s, 0, 'today', 20, NOW);
   assert.strictEqual(round.length, 20);
   assert.strictEqual(new Set(round.map((c) => c.id)).size, 20);
   assert.strictEqual(round.filter((c) => core.getCard(s, c.id).type === core.NEW).length, 3);
   core.recordCard(s, round.find((c) => core.getCard(s, c.id).type === core.NEW).id, 3, NOW);
   assert.strictEqual(core.freshLeft(s, NOW), 2);
+});
+
+/* 40 due cards, 20 known but not due, the rest new */
+function studied(fresh) {
+  const s = core.emptyState();
+  s.s.fresh = fresh;
+  C.slice(0, 60).forEach((c, i) => { s.c[c.id] = [2, TODAY + (i < 40 ? 0 : 9), 10, 2500, i % 5 ? 0 : 4, 6, 0, NOW - 9 * 86400000]; });
+  return s;
+}
+const isNew = (s) => (x) => core.getCard(s, x.id || x).type === core.NEW;
+const openRound = (list, filter) => ({ kind: 'cards', topic: 0, filter, queue: list.map((c) => c.id), learning: [], size: list.length, finished: 0 });
+
+test('with 0 new cards a day, only the choice made of new cards gives any', () => {
+  const s = studied(0);
+  for (const filter of ['today', 'often', 'all']) assert.strictEqual(core.makeRound(C, s, 0, filter, 500, NOW).filter(isNew(s)).length, 0, filter);
+  assert.ok(core.makeRound(C, s, 0, 'new', 20, NOW).every(isNew(s)));
+});
+
+test('the number on a button is the number of cards its round can hold', () => {
+  for (const fresh of [0, 7, 30]) {
+    const s = studied(fresh);
+    for (const filter of ['today', 'new', 'often', 'all']) {
+      for (const topic of [0, C[0].t, 12]) {
+        assert.strictEqual(core.makeRound(C, s, topic, filter, 500, NOW).length, core.roundCount(C, s, topic, filter, NOW), filter + ' ' + fresh);
+      }
+    }
+  }
+});
+
+test('an open round follows a lower limit and keeps what was rated', () => {
+  const s = studied(5), run = openRound(core.makeRound(C, s, 0, 'today', 20, NOW), 'today');
+  assert.strictEqual(run.queue.filter(isNew(s)).length, 5);
+  const rated = run.queue.find(isNew(s));
+  run.queue.splice(run.queue.indexOf(rated), 1);
+  core.recordCard(s, rated, 3, NOW);
+  run.learning.push(rated);
+  const same = JSON.stringify(run);
+  core.fitRound(run, s, NOW);
+  assert.strictEqual(JSON.stringify(run), same); // nothing changed, so nothing moves
+  s.s.fresh = 0;
+  core.fitRound(run, s, NOW);
+  assert.strictEqual(run.queue.filter(isNew(s)).length, 0);
+  assert.deepStrictEqual([run.queue.length, run.learning, run.size], [15, [rated], 16]);
+  s.s.fresh = 3; // one of the three is used already
+  const wide = openRound(core.makeRound(C, studied(9), 0, 'all', 40, NOW), 'all');
+  core.fitRound(wide, s, NOW);
+  assert.strictEqual(wide.queue.filter(isNew(s)).length, 2);
+  const onlyNew = openRound(core.makeRound(C, s, 0, 'new', 20, NOW), 'new');
+  core.fitRound(onlyNew, s, NOW);
+  assert.strictEqual(onlyNew.queue.length, 20); // chosen on purpose, past the limit
+});
+
+test('an open round drops cards the other device has done, but never the one on screen', () => {
+  const s = studied(0), run = openRound(core.makeRound(C, s, 0, 'today', 20, NOW), 'today');
+  const [a, b, c] = run.queue;
+  core.recordCard(s, a, 3, NOW);
+  core.recordCard(s, b, 3, NOW);
+  core.recordCard(s, c, 1, NOW);
+  core.fitRound(run, s, NOW, b);
+  assert.deepStrictEqual([run.queue.length, run.queue.includes(a), run.queue.includes(b), run.queue.includes(c)], [19, false, true, true]);
+  const ahead = openRound(core.makeRound(C, s, 0, 'all', 30, NOW), 'all'), n = ahead.queue.length;
+  core.fitRound(ahead, s, NOW);
+  assert.strictEqual(ahead.queue.length, n); // studying ahead stays allowed
 });
 
 test('a forgotten card comes back when its wait ends, or at the end of the round', () => {

@@ -181,16 +181,42 @@
       return (!topic || c.t === topic) && matches(getCard(state, c.id), filter, now);
     });
   }
-  /* One round for today: due cards, with a new one after about every third. */
-  function todayRound(cards, state, topic, size, now, random) {
-    var due = shuffle(pickCards(cards, state, topic, 'due', now), random);
-    var fresh = shuffle(pickCards(cards, state, topic, 'new', now), random).slice(0, freshLeft(state, now));
-    var out = [];
-    while (out.length < size && (due.length || fresh.length)) {
-      if (fresh.length && (!due.length || out.length % 4 === 3)) out.push(fresh.pop());
-      else out.push(due.pop());
+  /* What a round may hold for a choice on the page. Only 'new' goes past the daily limit of new cards. */
+  function poolFor(cards, state, topic, filter, now) {
+    var known = [], fresh = [], room = filter === 'new' ? Infinity : filter === 'often' ? 0 : freshLeft(state, now);
+    pickCards(cards, state, topic, filter === 'today' ? 'due' : filter, now).forEach(function (c) {
+      if (getCard(state, c.id).type !== NEW) known.push(c);
+    });
+    if (room) fresh = pickCards(cards, state, topic, 'new', now);
+    return { known: known, fresh: fresh, room: Math.min(room, fresh.length) };
+  }
+  function roundCount(cards, state, topic, filter, now) {
+    var pool = poolFor(cards, state, topic, filter, now);
+    return pool.known.length + pool.room;
+  }
+  /* A new card comes after about every third known one. */
+  function makeRound(cards, state, topic, filter, size, now, random) {
+    var pool = poolFor(cards, state, topic, filter, now), out = [];
+    var known = shuffle(pool.known, random), fresh = shuffle(pool.fresh, random).slice(0, pool.room);
+    while (out.length < size && (known.length || fresh.length)) {
+      if (fresh.length && (!known.length || out.length % 4 === 3)) out.push(fresh.pop());
+      else out.push(known.pop());
     }
     return out;
+  }
+  /* An open round keeps its list, but the daily limit may have changed since, or the
+     other device may have done some of its cards. Takes out what no longer belongs.
+     `keep` is the card on screen. */
+  function fitRound(run, state, now, keep) {
+    var room = run.filter === 'new' ? Infinity : freshLeft(state, now);
+    run.queue = run.queue.filter(function (id) {
+      var card = getCard(state, id);
+      if (id === keep) return true;
+      if (card.type === NEW) return room-- > 0;
+      return run.filter !== 'today' || isDue(card, now);
+    });
+    run.learning = run.learning.filter(function (id) { return id === keep || isLearning(getCard(state, id)); });
+    run.size = run.finished + run.queue.length + run.learning.length;
   }
   /* In a round: a learning card whose wait is over, then the queue, then learning cards early. */
   function nextInRound(run, state, now) {
@@ -369,7 +395,7 @@
     emptyState: emptyState, dayOf: dayOf, dayOfDate: dayOfDate, shuffle: shuffle,
     getCard: getCard, isDue: isDue, isLearning: isLearning, answer: answer, previews: previews, daysText: daysText,
     recordCard: recordCard, peekLog: peekLog, streak: streak, freshLeft: freshLeft,
-    pickCards: pickCards, todayRound: todayRound, nextInRound: nextInRound, forecast: forecast, solidity: solidity,
+    pickCards: pickCards, roundCount: roundCount, makeRound: makeRound, fitRound: fitRound, nextInRound: nextInRound, forecast: forecast, solidity: solidity,
     clozeHtml: clozeHtml, parseBack: parseBack,
     isRight: isRight, rightCount: rightCount, pickQuestions: pickQuestions, recordAnswer: recordAnswer,
     event: event, apply: apply, build: build, readEvent: readEvent, readFile: readFile, writeFile: writeFile
