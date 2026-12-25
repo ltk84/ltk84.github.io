@@ -109,3 +109,4 @@ textarea{min-height:84px;font-size:16px}
 .running .sticky{margin-top:auto}
 .running .flash{margin-bottom:20px}
 .running .rows:last-child{margin-bottom:24px}
+input[type=file]{display:block;width:100%;padding:12px 0}
