@@ -60,6 +60,8 @@
     window.scrollTo(0, 0);
     view.focus();
   }
+  /* Redraw after changing a setting, without jumping back to the top. */
+  function redraw(screen) { var y = window.pageYOffset; screen(); window.scrollTo(0, y); }
   function percent(part, whole) { return whole ? Math.round(part * 100 / whole) : 0; }
   function topicSelect(id, value, change) {
     var s = el('select', { id: id, change: function () { change(+s.value); } });
@@ -117,15 +119,15 @@
       el('div', { 'class': 'panel' }, [
         el('div', { 'class': 'field' }, [
           el('label', { 'for': 'quiz-topic', text: 'Chủ đề' }),
-          topicSelect('quiz-topic', setup.topic, function (v) { setup.topic = v; quizHome(); })
+          topicSelect('quiz-topic', setup.topic, function (v) { setup.topic = v; redraw(quizHome); })
         ]),
         el('div', { 'class': 'field' }, [
           el('span', { 'class': 'label', text: 'Số câu' }),
-          segment('Số câu', [[5, '5'], [10, '10'], [20, '20'], [0, 'Hết (' + pool + ')']], setup.count, function (v) { setup.count = v; quizHome(); })
+          segment('Số câu', [[5, '5'], [10, '10'], [20, '20'], [0, 'Hết (' + pool + ')']], setup.count, function (v) { setup.count = v; redraw(quizHome); })
         ]),
         el('div', { 'class': 'field' }, [
           el('span', { 'class': 'label', text: 'Cách làm' }),
-          segment('Cách làm', [[false, 'Từng câu'], [true, 'Tính giờ']], setup.timed, function (v) { setup.timed = v; quizHome(); }),
+          segment('Cách làm', [[false, 'Từng câu'], [true, 'Tính giờ']], setup.timed, function (v) { setup.timed = v; redraw(quizHome); }),
           el('p', { 'class': 'soft small', style: 'margin-top:8px', text: setup.timed ? '2 phút mỗi câu, giống tốc độ thi thật. Giải thích hiện sau khi nộp bài.' : 'Trả lời xong là thấy vì sao từng lựa chọn đúng hoặc sai.' })
         ]),
         button('Bắt đầu', 'primary', function () { startQuiz(setup.topic, setup.count, setup.timed); })
@@ -342,11 +344,11 @@
       el('div', { 'class': 'panel' }, [
         el('div', { 'class': 'field' }, [
           el('label', { 'for': 'card-topic', text: 'Chủ đề' }),
-          topicSelect('card-topic', setup.cardTopic, function (v) { setup.cardTopic = v; cardsHome(); })
+          topicSelect('card-topic', setup.cardTopic, function (v) { setup.cardTopic = v; redraw(cardsHome); })
         ]),
         el('div', { 'class': 'field' }, [
           el('span', { 'class': 'label', text: 'Loại thẻ' }),
-          segment('Loại thẻ', filters, setup.filter, function (v) { setup.filter = v; cardsHome(); })
+          segment('Loại thẻ', filters, setup.filter, function (v) { setup.filter = v; redraw(cardsHome); })
         ]),
         button(chosen ? 'Ôn ' + chosen + ' thẻ' : 'Không có thẻ nào', 'primary', startCards, !chosen)
       ]),
