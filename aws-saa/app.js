@@ -8,7 +8,8 @@
     home: 'M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z', cards: 'M4 8h12v12H4zM8 8V4h12v12h-4',
     quiz: 'M5 4h14v16H5zM8.5 9l1.5 1.5L12.5 8M8.5 15l1.5 1.5 2.5-2.5M15 9.5h1M15 15.5h1', progress: 'M4 20V10M10 20V4M16 20v-8M21 20H3',
     flame: 'M12 21c-4 0-6.5-2.6-6.5-6 0-4 3.5-5.5 3.5-10 3 1.2 4.5 3.5 4.5 6 .8-.6 1.3-1.5 1.5-2.5 2 1.7 3.5 4 3.5 6.5 0 3.4-2.5 6-6.5 6z',
-    close: 'M6 6l12 12M18 6L6 18', undo: 'M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9'
+    close: 'M6 6l12 12M18 6L6 18', undo: 'M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9',
+    sound: 'M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11', mute: 'M4 9.5v5h3.5L12 18V6L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5'
   };
 
   var questionById = index(QUESTIONS), cardById = index(CARDS), topicById = {};
@@ -39,6 +40,16 @@
     changed: function () { state = core.build(sync.events()); refresh(); }
   });
   var state = core.build(sync.events());
+  /* Without sound.js, or on a phone that refuses sound, the page works the same. */
+  var sound = window.SAA_SOUND ? window.SAA_SOUND({
+    Context: window.AudioContext || window.webkitAudioContext, session: navigator.audioSession, document: document, storage: storage
+  }) : null;
+  function play(name) { if (sound) sound.play(name); }
+  /* The first right answer of a day that carries the streak on gets its own sound. */
+  function playAnswer(right) {
+    var today = core.dayOf(Date.now()), log = core.peekLog(state, today);
+    play(!right ? 'again' : log[0] - log[1] + log[4] === 1 && core.streak(state, today) > 1 ? 'streak' : 'good');
+  }
   var setup = { count: 10, timed: false, topic: 0, cardTopic: 0, filter: 'today' };
   /* Everything the page remembers goes through here. Returns the event's id. */
   function record(kind, item, value, data) {
@@ -68,6 +79,18 @@
   }
   function iconButton(icon, label, click) {
     return el('button', { type: 'button', 'class': 'icon', 'aria-label': label, click: click }, draw.line(ICON[icon]));
+  }
+  function soundButton() {
+    var b;
+    if (!sound) return null;
+    function paint() {
+      b.innerHTML = '';
+      b.appendChild(draw.line(ICON[sound.on() ? 'sound' : 'mute']));
+      b.setAttribute('aria-label', sound.on() ? 'Tắt tiếng' : 'Bật tiếng');
+    }
+    b = iconButton('sound', '', function () { sound.turn(!sound.on()); paint(); });
+    paint();
+    return b;
   }
   /* mode: '' for a tab, 'running' for a full-screen session */
   function show(nodes, mode) {
@@ -290,9 +313,11 @@
       size: list.length, finished: 0, answers: 0, again: 0, combo: 0, best: 0, undo: null
     };
     saveRun();
+    if (sound) sound.wake();
     cardScreen(false);
   }
   function resume() {
+    if (sound) sound.wake();
     if (run.kind === 'cards') cardScreen(false);
     else if (run.finished) resultScreen();
     else questionScreen();
@@ -313,6 +338,7 @@
     run.best = Math.max(run.best, run.combo);
     run.undo = before;
     saveRun();
+    playAnswer(rating > 1);
     cardScreen(false);
   }
   function undo() {
@@ -349,7 +375,8 @@
       el('div', { 'class': 'head' }, [el('div', { 'class': 'top' }, [
         iconButton('close', 'Thoát', function () { goto(tab); }),
         el('div', { 'class': 'grow' }, meter(run.finished / run.size)),
-        run.undo ? iconButton('undo', 'Hoàn tác lần chấm trước', undo) : el('span', { 'class': 'icon' })
+        run.undo ? iconButton('undo', 'Hoàn tác lần chấm trước', undo) : el('span', { 'class': 'icon' }),
+        soundButton()
       ]), el('div', { 'class': 'counts' }, [
         el('span', { 'class': 'c-new', text: kinds[0] + ' mới' }), el('span', { 'class': 'c-learn', text: kinds[1] + ' đang học' }), el('span', { 'class': 'c-review', text: kinds[2] + ' ôn lại' }),
         run.combo >= 3 ? el('span', { 'class': 'combo', role: 'status', text: run.combo + ' thẻ liền!' }) : null
@@ -411,6 +438,7 @@
     var r = run, good = r.answers - r.again;
     var more = Math.min(ROUND, core.roundCount(CARDS, state, 0, 'today', Date.now()));
     run = null; saveRun();
+    play('done');
     show([
       el('div', { 'class': 'done' }, [
         el('div', { 'class': 'done-ring' }, [draw.ring(good / Math.max(1, r.answers), 'big', 'Nhớ ' + percent(good, r.answers) + '%'), el('b', { text: percent(good, r.answers) + '%' })]),
@@ -472,6 +500,7 @@
       endsAt: timed ? Date.now() + list.length * core.SECONDS_PER_QUESTION * 1000 : 0
     };
     saveRun();
+    if (sound) sound.wake();
     questionScreen();
   }
   /* MOST, LEAST and TWO decide the answer, so they stand out as they do in the exam. */
@@ -544,6 +573,7 @@
       run.combo = ok ? run.combo + 1 : 0;
       record('question', q.id, ok ? 1 : 0);
       saveRun();
+      playAnswer(ok);
       questionScreen();
     }
     function submit() {
@@ -557,7 +587,8 @@
       el('div', { 'class': 'head' }, el('div', { 'class': 'top' }, [
         iconButton('close', 'Thoát', function () { goto(tab); }),
         el('div', { 'class': 'grow' }, meter((n + (revealed ? 1 : 0)) / run.ids.length)),
-        run.timed ? timer : el('span', { 'class': 'timer', text: (n + 1) + '/' + run.ids.length })
+        run.timed ? timer : el('span', { 'class': 'timer', text: (n + 1) + '/' + run.ids.length }),
+        soundButton()
       ])),
       el('p', { 'class': 'question', lang: 'en', html: askHtml(q) }),
       need > 1 && !revealed ? el('p', { 'class': 'soft small', text: 'Chọn ' + need + ' đáp án.' }) : null,
@@ -602,6 +633,7 @@
     record('quiz', '', right, { all: run.ids.length, timed: run.timed, topic: run.topic });
     run.finished = true;
     saveRun();
+    play('done');
     if (resultScreen() >= 0.8) draw.confetti();
   }
   function resultScreen() {
