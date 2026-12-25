@@ -27,6 +27,7 @@ test('every question is complete', () => {
     assert.strictEqual(right === 2, /Which TWO/.test(q.q), q.id + ' wording');
     assert.strictEqual(new Set(q.o.map((o) => o[1])).size, q.o.length, q.id + ' duplicate option');
     for (const o of q.o) assert.ok(o[2] && o[2].length > 15, q.id + ' explanation');
+    assert.ok(q.v.length >= 3 && q.v.length <= 4 && q.v.every((x) => x.length <= 26), q.id + ' path');
     assert.match(q.src, /^https:\/\/docs\.aws\.amazon\.com\/[^?#]+\.html$/, q.id);
   }
 });
@@ -44,15 +45,15 @@ test('the deck is whole and holds only the markup the page expects', () => {
     assert.ok(topics.has(c.t), c.id);
     assert.doesNotMatch(c.f + c.b, /<(?!\/?(b|code)>|br>)/, c.id + ' has other markup');
     if (c.c) {
-      assert.match(core.clozeHtml(c.f, c.c, false), /class="blank">\[/, c.id);
+      assert.match(core.clozeHtml(c.f, c.c, false), /class="blank">&nbsp;\?/, c.id);
       assert.doesNotMatch(core.clozeHtml(c.f, c.c, true), /\{\{|\}\}/, c.id);
     } else assert.doesNotMatch(c.f, /\{\{c\d/, c.id);
   }
 });
 
 test('no review history is published with the page', () => {
-  for (const f of ['cards.js', 'questions.js', 'app.js', 'core.js', 'index.html']) {
-    assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /"?(lapses|ivl_days|due_in_days|reps)"?\s*:/, f);
+  for (const f of ['cards.js', 'questions.js', 'app.js', 'core.js', 'visuals.js', 'index.html']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /"(lapses|ivl_days|due_in_days|reps|items|asOf)"\s*:/, f);
   }
 });
 
@@ -77,43 +78,131 @@ test('new questions come first, then wrong ones, then right ones', () => {
   assert.ok(core.pickQuestions(Q, s, 11, 0).every((q) => q.t === 11));
 });
 
-test('Anki progress decides due, new and often wrong', () => {
-  const s = core.emptyState();
-  s.anki = { asOf: '2026-12-25', items: { a: [1, 0, 3], b: [1, 2, 0], c: [0, 0, 0] } };
-  assert.deepStrictEqual(core.cardInfo(s, 'a', TODAY), { seen: true, due: true, often: true, wrong: 3 });
-  assert.strictEqual(core.cardInfo(s, 'b', TODAY).due, false);
-  assert.strictEqual(core.cardInfo(s, 'b', TODAY + 2).due, true);
-  assert.deepStrictEqual(core.cardInfo(s, 'c', TODAY), { seen: false, due: false, often: false, wrong: 0 });
-  assert.strictEqual(core.cardInfo(s, 'missing', TODAY).seen, false);
+const card = (over) => Object.assign({ type: core.REVIEW, due: TODAY, ivl: 10, ease: 2500, lapses: 0, reps: 5, step: 0 }, over);
+const fresh = { type: core.NEW, due: 0, ivl: 0, ease: 2500, lapses: 0, reps: 0, step: 0 };
+
+test('a new card goes through 1 and 10 minutes, then 1 day', () => {
+  assert.deepStrictEqual(core.previews(fresh, NOW), ['1 phút', '6 phút', '10 phút', '4 ngày']);
+  const step = core.answer(fresh, 3, NOW);
+  assert.strictEqual(step.type, core.LEARN);
+  assert.deepStrictEqual(core.previews(step, NOW), ['1 phút', '10 phút', '1 ngày', '4 ngày']);
+  const done = core.answer(step, 3, NOW);
+  assert.deepStrictEqual([done.type, done.ivl, done.due, done.ease], [core.REVIEW, 1, TODAY + 1, 2500]);
 });
 
-test('rating a card moves it on, forgetting brings it back today', () => {
+test('a review grows like Anki: Hard 1.2, Good ease, Easy ease times 1.3', () => {
+  assert.deepStrictEqual([2, 3, 4].map((r) => core.answer(card(), r, NOW).ivl), [12, 25, 33]);
+  assert.deepStrictEqual([1, 2, 3, 4].map((r) => core.answer(card(), r, NOW).ease), [2300, 2350, 2500, 2650]);
+  // six days late: Good counts half of the delay, Easy all of it
+  assert.deepStrictEqual([2, 3, 4].map((r) => core.answer(card({ due: TODAY - 6 }), r, NOW).ivl), [12, 33, 52]);
+  assert.strictEqual(core.answer(card({ ease: 1300 }), 1, NOW).ease, 1300);
+});
+
+test('buttons never run backwards, and early reviews gain little', () => {
+  for (const ivl of [1, 2, 3, 28, 200]) for (const ease of [1300, 2500]) for (const late of [-3, 0, 40]) {
+    const c = card({ ivl, ease, due: TODAY - late });
+    const [h, g, e] = [2, 3, 4].map((r) => core.answer(c, r, NOW).ivl);
+    assert.ok(h <= g && g <= e && h >= 1, [ivl, ease, late, h, g, e].join());
+  }
+  assert.strictEqual(core.answer(card({ due: TODAY + 10 }), 3, NOW).ivl, 10);
+});
+
+test('forgetting a review costs a lapse, 10 minutes, then 1 day', () => {
+  const again = core.answer(card({ ivl: 28 }), 1, NOW);
+  assert.deepStrictEqual([again.type, again.lapses, again.due - NOW], [core.RELEARN, 1, 600000]);
+  assert.strictEqual(core.answer(again, 3, NOW).ivl, 1);
+});
+
+const anki = { asOf: '2026-12-25', items: { a: [2, 28, 1950, 0, 3, 13, 28], b: [2, 9, 2300, 2, 0, 4, 7], c: [0, 0, 2500, 0, 0, 0, 0], d: [3, 1, 2100, 0, 1, 9, 0] } };
+const withAnki = () => Object.assign(core.emptyState(), { anki });
+
+test('the page continues from the Anki schedule', () => {
+  const s = withAnki();
+  assert.ok(core.isDue(core.getCard(s, 'a'), NOW));
+  assert.ok(!core.isDue(core.getCard(s, 'b'), NOW));
+  assert.ok(core.isDue(core.getCard(s, 'b'), NOW + 2 * 86400000));
+  assert.strictEqual(core.getCard(s, 'c').type, core.NEW);
+  assert.ok(core.isDue(core.getCard(s, 'd'), NOW));
+  assert.strictEqual(core.recordCard(s, 'a', 3, NOW).ivl, 55); // 28 days at ease 1.95
+  assert.strictEqual(core.getCard(s, 'a').due, TODAY + 55);
+});
+
+test('a later Anki review beats an older one made here', () => {
+  const s = withAnki();
+  core.recordCard(s, 'a', 3, NOW);
+  s.anki = { asOf: '2026-12-28', items: { a: [2, 60, 1950, 59, 3, 14, 1] } };
+  assert.strictEqual(core.getCard(s, 'a').ivl, 60);
+  s.anki = { asOf: '2026-12-28', items: { a: [2, 28, 1950, -3, 3, 13, 31] } };
+  assert.strictEqual(core.getCard(s, 'a').ivl, 55);
+});
+
+test('a round mixes due and new cards and respects the daily limit', () => {
   const s = core.emptyState();
-  s.anki = { asOf: '2026-12-25', items: { a: [1, 0, 2] } };
-  core.recordCard(s, 'a', true, NOW);
-  assert.strictEqual(core.cardInfo(s, 'a', TODAY).due, false);
-  assert.strictEqual(core.cardInfo(s, 'a', TODAY + 1).due, true);
-  core.recordCard(s, 'a', false, NOW);
-  assert.strictEqual(core.cardInfo(s, 'a', TODAY).due, true);
-  assert.strictEqual(core.cardInfo(s, 'a', TODAY).often, true);
+  s.s.fresh = 3;
+  assert.strictEqual(core.todayRound(C, s, 0, 20, NOW).length, 3);
+  C.slice(0, 40).forEach((c) => { s.c[c.id] = [2, TODAY, 5, 2500, 0, 3, 0, NOW - 5 * 86400000]; });
+  const round = core.todayRound(C, s, 0, 20, NOW);
+  assert.strictEqual(round.length, 20);
+  assert.strictEqual(new Set(round.map((c) => c.id)).size, 20);
+  assert.strictEqual(round.filter((c) => core.getCard(s, c.id).type === core.NEW).length, 3);
+  core.recordCard(s, round.find((c) => core.getCard(s, c.id).type === core.NEW).id, 3, NOW);
+  assert.strictEqual(core.freshLeft(s, NOW), 2);
+});
+
+test('a forgotten card comes back when its wait ends, or at the end of the round', () => {
+  const s = withAnki(), run = { queue: ['b'], learning: ['a'] };
+  core.recordCard(s, 'a', 1, NOW);
+  assert.strictEqual(core.nextInRound(run, s, NOW + 60000), 'b');
+  assert.strictEqual(core.nextInRound(run, s, NOW + 600000), 'a');
+  assert.strictEqual(core.nextInRound({ queue: [], learning: ['a'] }, s, NOW), 'a');
+  assert.strictEqual(core.nextInRound({ queue: [], learning: [] }, s, NOW), null);
+});
+
+test('the study day ends at 4 am and the streak survives until the next evening', () => {
+  const at = (d, h) => new Date(2026, 11, d, h, 30).getTime(), s = core.emptyState();
+  assert.strictEqual(core.dayOf(at(26, 0)), core.dayOf(at(25, 23)));
+  assert.strictEqual(core.dayOf(at(26, 5)), core.dayOf(at(25, 23)) + 1);
+  core.recordCard(s, C[0].id, 3, at(24, 23));
+  core.recordCard(s, C[1].id, 3, at(26, 0));
+  assert.strictEqual(core.streak(s, core.dayOf(at(26, 12))), 2);
+  assert.strictEqual(core.streak(s, core.dayOf(at(27, 12))), 0);
+});
+
+test('forecast and solidity', () => {
+  const s = withAnki(), list = ['a', 'b', 'c', 'd'].map((id) => ({ id, t: 1 }));
+  assert.deepStrictEqual(core.forecast(list, s, NOW, 4), [2, 0, 1, 0]);
+  assert.strictEqual(core.solidity(list.slice(2, 3), s, 1), 0);
+  assert.strictEqual(core.solidity(list.slice(0, 1), s, 1), 1);
+});
+
+test('card backs split into an answer, a comparison or points', () => {
+  assert.deepStrictEqual(core.parseBack('<b>AWS X</b><br>• one<br>• two'), { head: 'AWS X', points: [{ text: 'one' }, { text: 'two' }], compare: false });
+  const vs = core.parseBack('• <b>A</b>: x<br>• <b>B</b> (y): z');
+  assert.ok(vs.compare && vs.points[1].term === 'B (y)');
+  for (const c of C) { // no card may lose words
+    const b = core.parseBack(c.b), plain = (h) => h.replace(/<[^>]+>/g, '').replace(/[•\s:,\-]/g, '');
+    assert.strictEqual(plain(b.head + b.points.map((p) => (p.term || '') + p.text).join('')), plain(c.b.replace(/<br>/g, '')), c.id);
+  }
 });
 
 test('export and import round trip, newer record wins', () => {
   const q = byId(Q), c = byId(C), a = core.emptyState(), b = core.emptyState();
+  a.s.exam = '2027-02-01';
   core.recordAnswer(a, 'mon-01', false, NOW);
   core.recordAnswer(b, 'mon-01', true, NOW + 1000);
-  core.recordCard(a, C[0].id, true, NOW);
+  core.recordCard(a, C[0].id, 3, NOW);
   core.merge(b, core.readFile(core.writeFile(a), q, c));
   assert.strictEqual(b.q['mon-01'][2], 1);
-  assert.ok(b.c[C[0].id]);
+  assert.strictEqual(b.s.exam, '2027-02-01');
+  assert.deepStrictEqual(b.c[C[0].id], a.c[C[0].id]);
   core.merge(a, core.readFile(core.writeFile(b), q, c));
-  assert.deepStrictEqual(a.q, b.q);
+  assert.deepStrictEqual([a.q, a.d], [b.q, b.d]);
 });
 
 test('bad files are refused with a clear message', () => {
   const read = (t) => () => core.readFile(t, byId(Q), byId(C));
   assert.throws(read('not json'), /không đọc được/);
   assert.throws(read('{"a":1}'), /không phải file tiến độ/);
-  assert.throws(read('{"format":"aws-saa-progress","version":2}'), /bản mới hơn/);
-  assert.throws(read('{"format":"aws-saa-progress","version":1,"q":{"__proto__":[1,1,1,1],"mon-01":["<b>",0,0,1]}}'), /không có tiến độ/);
+  assert.throws(read('{"format":"aws-saa-progress","version":9}'), /phiên bản khác/);
+  assert.throws(read('{"format":"aws-saa-progress","version":2,"q":{"__proto__":[1,1,1,1],"mon-01":["<b>",0,0,1]}}'), /không có tiến độ/);
 });

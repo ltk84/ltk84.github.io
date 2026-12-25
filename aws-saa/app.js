@@ -1,14 +1,18 @@
 /* Screens. ES5 only, see core.js. */
 (function () {
   'use strict';
-  var core = window.SAA, QUESTIONS = window.SAA_QUESTIONS, CARDS = window.SAA_CARDS;
-  var KEY = 'aws-saa.progress', RUN_KEY = 'aws-saa.run';
-  var view = document.getElementById('view');
-  var tabs = document.getElementById('tabs');
-  var notice = document.getElementById('notice');
+  var core = window.SAA, draw = window.SAA_VISUALS, QUESTIONS = window.SAA_QUESTIONS, CARDS = window.SAA_CARDS;
+  var KEY = 'aws-saa.progress', RUN_KEY = 'aws-saa.run', ROUND = 20;
+  var view = document.getElementById('view'), tabs = document.getElementById('tabs'), notice = document.getElementById('notice');
+  var ICON = {
+    home: 'M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z', cards: 'M4 8h12v12H4zM8 8V4h12v12h-4',
+    quiz: 'M5 4h14v16H5zM8.5 9l1.5 1.5L12.5 8M8.5 15l1.5 1.5 2.5-2.5M15 9.5h1M15 15.5h1', progress: 'M4 20V10M10 20V4M16 20v-8M21 20H3',
+    flame: 'M12 21c-4 0-6.5-2.6-6.5-6 0-4 3.5-5.5 3.5-10 3 1.2 4.5 3.5 4.5 6 .8-.6 1.3-1.5 1.5-2.5 2 1.7 3.5 4 3.5 6.5 0 3.4-2.5 6-6.5 6z',
+    close: 'M6 6l12 12M18 6L6 18', undo: 'M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9'
+  };
 
-  var questionById = index(QUESTIONS), cardById = index(CARDS), topicName = {};
-  core.TOPICS.forEach(function (t) { topicName[t[0]] = t[1]; });
+  var questionById = index(QUESTIONS), cardById = index(CARDS), topicById = {};
+  core.TOPICS.forEach(function (t) { topicById[t[0]] = t; });
   function index(list) { var o = {}; list.forEach(function (x) { o[x.id] = x; }); return o; }
 
   /* ---- storage ---- */
@@ -25,11 +29,9 @@
       notice.hidden = false;
     }
   }
-  var state = load(KEY);
-  if (!state || state.v !== 1 || !state.q || !state.c) state = core.emptyState();
-  var run = load(RUN_KEY);
-  var setup = { count: 10, timed: false, topic: 0, cardTopic: 0, filter: '' };
-  var clock = null;
+  var state = load(KEY), run = load(RUN_KEY), clock = null, onKey = null, tab = 'home';
+  if (!state || state.v !== 2 || !state.q || !state.c || !state.d || !state.s) state = core.emptyState();
+  var setup = { count: 10, timed: false, topic: 0, cardTopic: 0, filter: 'today' };
   function saveState() { save(KEY, state); }
   function saveRun() { save(RUN_KEY, run); }
 
@@ -38,9 +40,8 @@
     var node = document.createElement(tag), k;
     for (k in attrs || {}) {
       if (k === 'text') node.textContent = attrs[k];
-      else if (k === 'html') node.innerHTML = attrs[k]; // only ever our own card text
-      else if (k === 'click') node.addEventListener('click', attrs[k]);
-      else if (k === 'change') node.addEventListener('change', attrs[k]);
+      else if (k === 'html') node.innerHTML = attrs[k]; // only ever our own card and question text
+      else if (k === 'click' || k === 'change') node.addEventListener(k, attrs[k]);
       else if (attrs[k] === true) node.setAttribute(k, '');
       else if (attrs[k] !== false && attrs[k] !== null && attrs[k] !== undefined) node.setAttribute(k, attrs[k]);
     }
@@ -52,38 +53,317 @@
   function button(text, kind, click, disabled) {
     return el('button', { type: 'button', 'class': 'btn ' + (kind || ''), text: text, click: click, disabled: !!disabled });
   }
-  function show(nodes, running) {
+  function iconButton(icon, label, click) {
+    return el('button', { type: 'button', 'class': 'icon', 'aria-label': label, click: click }, draw.line(ICON[icon]));
+  }
+  /* mode: '' for a tab, 'running' for a full-screen session */
+  function show(nodes, mode) {
     if (clock) { clearInterval(clock); clock = null; }
-    document.body.className = running ? 'running' : '';
+    onKey = null;
+    document.body.className = mode || '';
     view.innerHTML = '';
     nodes.forEach(function (n) { if (n) view.appendChild(n); });
     window.scrollTo(0, 0);
     view.focus();
   }
+  function percent(part, whole) { return whole ? Math.round(part * 100 / whole) : 0; }
   /* Redraw after changing a setting, without jumping back to the top. */
   function redraw(screen) { var y = window.pageYOffset; screen(); window.scrollTo(0, y); }
-  function percent(part, whole) { return whole ? Math.round(part * 100 / whole) : 0; }
   function topicSelect(id, value, change) {
     var s = el('select', { id: id, change: function () { change(+s.value); } });
     s.appendChild(el('option', { value: '0', text: 'Tất cả chủ đề' }));
     core.TOPICS.forEach(function (t) {
-      if (id === 'quiz-topic' && !QUESTIONS.some(function (q) { return q.t === t[0]; })) return;
+      if (id === 'quiz-topic' && !hasQuestions(t[0])) return;
       s.appendChild(el('option', { value: t[0], text: t[1] }));
     });
     s.value = String(value);
     return s;
   }
+  function hasQuestions(topic) { return QUESTIONS.some(function (q) { return q.t === topic; }); }
   function segment(label, options, value, change) {
     return el('div', { 'class': 'seg', role: 'group', 'aria-label': label }, options.map(function (o) {
       return el('button', { type: 'button', 'aria-pressed': String(o[0] === value), text: o[1], click: function () { change(o[0]); } });
     }));
   }
-  function goto(tab) {
+  function field(label, control, forId) {
+    return el('div', { 'class': 'field' }, [el(forId ? 'label' : 'span', { 'class': 'label', 'for': forId, text: label }), control]);
+  }
+  function meter(share, kind) {
+    var i = el('i', { style: 'width:' + Math.round(Math.min(1, share) * 100) + '%' });
+    if (kind) i.style.backgroundColor = draw.KINDS[kind][0];
+    return el('span', { 'class': 'meter', 'aria-hidden': 'true' }, i);
+  }
+  function goto(name) {
+    tab = name;
     Array.prototype.forEach.call(tabs.children, function (b) {
-      if (b.getAttribute('data-tab') === tab) b.setAttribute('aria-current', 'page');
+      if (b.getAttribute('data-tab') === name) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
-    ({ quiz: quizHome, cards: cardsHome, progress: progressHome })[tab]();
+    ({ home: homeScreen, quiz: quizHome, cards: cardsHome, progress: progressHome })[name]();
+  }
+
+  /* ---- today ---- */
+  function homeScreen() {
+    var now = Date.now(), today = core.dayOf(now), log = core.peekLog(state, today), fire = core.streak(state, today);
+    var due = core.pickCards(CARDS, state, 0, 'due', now).length;
+    var fresh = Math.min(core.freshLeft(state, now), core.pickCards(CARDS, state, 0, 'new', now).length);
+    var examDay = core.dayOfDate(state.s.exam), left = examDay === null ? null : examDay - today;
+    var title = left === null || left < 0 ? 'Học gì hôm nay?' : left === 0 ? 'Hôm nay thi, chúc bạn đỗ!' : 'Còn ' + left + ' ngày nữa thi';
+    var plots = core.TOPICS.map(function (t) { return { topic: t[0], kind: t[3], value: core.solidity(CARDS, state, t[0]) }; });
+    var whole = Math.round(core.solidity(CARDS, state, 0) * 100);
+    var goal = 2 * ROUND;
+    show([
+      el('section', { 'class': 'hero' }, [
+        el('div', { 'class': 'hero-top' }, [
+          el('h1', { text: title }),
+          fire ? el('span', { 'class': 'fire', 'aria-label': 'Học ' + fire + ' ngày liên tiếp' }, [draw.line(ICON.flame), String(fire)]) : null
+        ]),
+        el('p', { text: 'Đã vững ' + whole + '%. Khối càng cao, chủ đề càng vững.' }),
+        draw.city(plots, topicScreen),
+        run && run.kind === 'cards'
+          ? button('Ôn tiếp, còn ' + (run.queue.length + run.learning.length) + ' thẻ', 'sun', resume)
+          : button(due + fresh ? 'Ôn ' + Math.min(ROUND, due + fresh) + ' thẻ' : 'Hết thẻ hôm nay', 'sun', function () { startRound(0, 'today'); }, !(due + fresh)),
+        el('p', { 'class': 'hero-note', text: due + ' thẻ tới hạn, ' + fresh + ' thẻ mới cho hôm nay' })
+      ]),
+      state.anki || Object.keys(state.c).length ? null : el('div', { 'class': 'panel tip' }, [
+        el('p', { text: 'Nạp file tiến độ Anki để nối tiếp lịch ôn cũ, không phải học lại từ đầu.' }),
+        button('Nạp tiến độ', '', function () { goto('progress'); })
+      ]),
+      el('div', { 'class': 'today' }, [
+        el('div', { 'class': 'goal' }, [
+          draw.ring(log[0] / goal, '', log[0] + ' trên ' + goal + ' thẻ'),
+          el('div', { 'class': 'goal-text' }, [el('b', { text: log[0] + '/' + goal }), el('span', { text: 'lượt thẻ hôm nay' })])
+        ]),
+        el('button', { type: 'button', 'class': 'side', click: function () { startQuiz(0, 10, false); } }, [
+          el('b', { text: '10 câu tình huống' }),
+          el('span', { text: log[3] ? 'Hôm nay đúng ' + log[4] + '/' + log[3] : 'Luyện đọc đề kiểu SAA-C03' })
+        ])
+      ]),
+      el('h2', { text: 'Nên ôn trước' }),
+      el('ul', { 'class': 'rows' }, weakest(plots).map(topicRow)),
+      forecastChart(now, left)
+    ]);
+  }
+  function weakest(plots) {
+    return plots.slice().sort(function (a, b) { return a.value - b.value; }).slice(0, 3).map(function (p) { return p.topic; });
+  }
+  function topicRow(id) {
+    var t = topicById[id], share = core.solidity(CARDS, state, id);
+    return el('li', {}, el('button', { type: 'button', 'class': 'row', click: function () { topicScreen(id); } }, [
+      draw.glyph(t[3]),
+      el('span', { 'class': 'grow' }, [el('span', { 'class': 'name', text: t[1] }), meter(share, t[3])]),
+      el('span', { 'class': 'num', text: Math.round(share * 100) + '%' })
+    ]));
+  }
+  function forecastChart(now, left) {
+    var days = left !== null && left > 0 ? Math.min(14, left + 1) : 7, list = core.forecast(CARDS, state, now, days);
+    var most = Math.max.apply(null, list.concat(1)), start = new Date(now);
+    if (!list.some(Boolean)) return null;
+    return el('section', {}, [
+      el('h2', { text: left !== null && left > 0 ? 'Thẻ tới hạn từ nay tới ngày thi' : 'Thẻ tới hạn 7 ngày tới' }),
+      el('div', { 'class': 'bars' }, list.map(function (n, i) {
+        var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        var exam = left !== null && i === left;
+        return el('div', { 'class': 'bar-col' + (exam ? ' exam' : ''), 'aria-label': d.getDate() + '/' + (d.getMonth() + 1) + ': ' + n + ' thẻ' }, [
+          el('span', { 'class': 'bar-n', text: String(n) }),
+          el('span', { 'class': 'bar-v', style: 'height:' + Math.max(3, Math.round(n / most * 90)) + 'px' }),
+          el('span', { 'class': 'bar-d', text: exam ? 'Thi' : i ? String(d.getDate()) : 'Nay' })
+        ]);
+      }))
+    ]);
+  }
+  function topicScreen(id) {
+    var now = Date.now(), t = topicById[id], n = quizTotals(id);
+    function count(f) { return core.pickCards(CARDS, state, id, f, now).length; }
+    var ready = Math.min(ROUND, count('due') + Math.min(core.freshLeft(state, now), count('new')));
+    show([
+      el('div', { 'class': 'top' }, [iconButton('close', 'Đóng', function () { goto(tab); })]),
+      el('div', { 'class': 'topic-head' }, [draw.glyph(t[3], 'huge'), el('div', {}, [el('h1', { text: t[1] }), el('p', { 'class': 'soft', text: t[2] })])]),
+      el('div', { 'class': 'stats' }, [
+        stat(Math.round(core.solidity(CARDS, state, id) * 100) + '%', 'độ vững'),
+        stat(String(count('due')), 'tới hạn'), stat(String(count('new')), 'chưa học'), stat(String(count('often')), 'hay sai')
+      ]),
+      ready ? button('Ôn ' + ready + ' thẻ', 'primary', function () { startRound(id, 'today'); })
+        : button('Xem lại cả chủ đề', 'primary', function () { startRound(id, 'all'); }),
+      n.all ? button('Làm ' + n.all + ' câu tình huống, đã đúng ' + n.right, '', function () { startQuiz(id, 0, false); })
+        : el('p', { 'class': 'soft small', style: 'margin-top:14px', text: 'Chủ đề này chưa có câu tình huống.' })
+    ], 'running');
+  }
+
+  /* ---- cards ---- */
+  function cardsHome() {
+    var now = Date.now();
+    function count(f) {
+      if (f !== 'today') return core.pickCards(CARDS, state, setup.cardTopic, f, now).length;
+      return core.pickCards(CARDS, state, setup.cardTopic, 'due', now).length +
+        Math.min(core.freshLeft(state, now), core.pickCards(CARDS, state, setup.cardTopic, 'new', now).length);
+    }
+    var filters = [
+      ['today', 'Theo lịch', 'Tới hạn và thẻ mới, như Anki', 'loop'], ['new', 'Chưa học', 'Học trước thẻ mới, không tính giới hạn ngày', 'bolt'],
+      ['often', 'Hay sai', 'Đã quên từ 3 lần trở lên', 'shield'], ['all', 'Tất cả', 'Ôn trước hạn cũng được', 'box']
+    ];
+    var chosen = Math.min(ROUND, count(setup.filter));
+    show([
+      el('h1', { text: 'Thẻ ghi nhớ' }),
+      run && run.kind === 'cards' ? el('div', { 'class': 'panel tip' }, [
+        el('p', { text: 'Đang ôn dở, còn ' + (run.queue.length + run.learning.length) + ' thẻ.' }), button('Ôn tiếp', 'primary', resume)
+      ]) : null,
+      field('Chủ đề', topicSelect('card-topic', setup.cardTopic, function (v) { setup.cardTopic = v; redraw(cardsHome); }), 'card-topic'),
+      el('ul', { 'class': 'rows pick' }, filters.map(function (f) {
+        return el('li', {}, el('button', { type: 'button', 'class': 'row', 'aria-pressed': String(setup.filter === f[0]), click: function () { setup.filter = f[0]; redraw(cardsHome); } }, [
+          draw.glyph(f[3]),
+          el('span', { 'class': 'grow' }, [el('span', { 'class': 'name', text: f[1] }), el('span', { 'class': 'sub', text: f[2] })]),
+          el('b', { 'class': 'num strong', text: String(count(f[0])) })
+        ]));
+      })),
+      button(chosen ? 'Ôn ' + chosen + ' thẻ' : 'Không có thẻ nào', 'primary', function () { startRound(setup.cardTopic, setup.filter); }, !chosen),
+      el('p', { 'class': 'soft small after', text: 'Mỗi lượt tối đa ' + ROUND + ' thẻ. Lịch ở đây không đồng bộ ngược về Anki, nên hãy chọn một nơi để ôn.' })
+    ]);
+  }
+  function startRound(topic, filter) {
+    var now = Date.now(), list = filter === 'today'
+      ? core.todayRound(CARDS, state, topic, ROUND, now)
+      : core.shuffle(core.pickCards(CARDS, state, topic, filter, now)).slice(0, ROUND);
+    run = {
+      kind: 'cards', topic: topic, filter: filter, queue: list.map(function (c) { return c.id; }), learning: [],
+      size: list.length, finished: 0, answers: 0, again: 0, combo: 0, best: 0, undo: null
+    };
+    saveRun();
+    cardScreen(false);
+  }
+  function resume() {
+    if (run.kind === 'cards') cardScreen(false);
+    else if (run.finished) resultScreen();
+    else questionScreen();
+  }
+  function rate(id, rating) {
+    var now = Date.now(), at = run.queue.indexOf(id), next;
+    var before = {
+      id: id, card: state.c[id] || null, day: core.dayOf(now), log: core.peekLog(state, core.dayOf(now)).slice(),
+      queue: run.queue.slice(), learning: run.learning.slice(),
+      finished: run.finished, answers: run.answers, again: run.again, combo: run.combo, best: run.best
+    };
+    next = core.recordCard(state, id, rating, now);
+    if (at >= 0) run.queue.splice(at, 1);
+    run.learning = run.learning.filter(function (x) { return x !== id; });
+    if (core.isLearning(next)) run.learning.push(id); else run.finished++;
+    run.answers++;
+    if (rating === 1) { run.again++; run.combo = 0; } else run.combo++;
+    run.best = Math.max(run.best, run.combo);
+    run.undo = before;
+    saveState(); saveRun();
+    cardScreen(false);
+  }
+  function undo() {
+    var u = run.undo;
+    if (!u) return;
+    if (u.card) state.c[u.id] = u.card; else delete state.c[u.id];
+    state.d[u.day] = u.log;
+    ['queue', 'learning', 'finished', 'answers', 'again', 'combo', 'best'].forEach(function (k) { run[k] = u[k]; });
+    run.undo = null;
+    saveState(); saveRun();
+    cardScreen(false, u.id);
+  }
+  function cardScreen(flipped, forced) {
+    var now = Date.now(), id = forced || core.nextInRound(run, state, now);
+    if (!id) { roundDone(); return; }
+    var c = cardById[id], t = topicById[c.t], card = core.getCard(state, id), labels = core.previews(card, now);
+    var kinds = [0, 0, 0];
+    run.queue.concat(run.learning).forEach(function (x) {
+      var y = core.getCard(state, x);
+      kinds[y.type === core.NEW ? 0 : core.isLearning(y) ? 1 : 2]++;
+    });
+    var face = el('div', { 'class': 'card' + (flipped ? ' flipped' : ''), lang: 'en' }, [
+      el('div', { 'class': 'card-top', style: 'background-color:' + draw.KINDS[t[3]][0], lang: 'vi' }, [
+        draw.line(draw.KINDS[t[3]][1]), el('span', { text: t[1] }), c.x ? el('b', { text: 'Bẫy hay gặp' }) : null
+      ]),
+      el('div', { 'class': 'card-body' }, [
+        el('div', { 'class': 'front', html: c.c ? core.clozeHtml(c.f, c.c, flipped) : c.f }),
+        flipped ? backOf(c) : null
+      ])
+    ]);
+    function flip() {
+      onKey = null;
+      face.className += ' turning';
+      setTimeout(function () { cardScreen(true, id); }, 130);
+    }
+    var names = ['Again', 'Hard', 'Good', 'Easy'];
+    show([
+      el('div', { 'class': 'top' }, [
+        iconButton('close', 'Thoát', function () { goto(tab); }),
+        el('div', { 'class': 'grow' }, meter(run.finished / run.size)),
+        run.undo ? iconButton('undo', 'Hoàn tác lần chấm trước', undo) : el('span', { 'class': 'icon' })
+      ]),
+      el('div', { 'class': 'counts' }, [
+        el('span', { 'class': 'c-new', text: kinds[0] + ' mới' }), el('span', { 'class': 'c-learn', text: kinds[1] + ' đang học' }), el('span', { 'class': 'c-review', text: kinds[2] + ' ôn lại' }),
+        run.combo >= 3 ? el('span', { 'class': 'combo', role: 'status', text: run.combo + ' thẻ liền!' }) : null
+      ]),
+      face,
+      el('div', { 'class': 'sticky' }, flipped
+        ? el('div', { 'class': 'rates' }, names.map(function (n, i) {
+          return el('button', { type: 'button', 'class': 'rate r' + (i + 1), click: function () { rate(id, i + 1); } }, [el('span', { text: labels[i] }), el('b', { text: n })]);
+        }))
+        : button('Lật thẻ', 'primary', flip))
+    ], 'running');
+    onKey = function (key) {
+      if (!flipped && (key === ' ' || key === 'Enter')) { flip(); return true; }
+      if (flipped && (key === ' ' || key === 'Enter')) { rate(id, 3); return true; }
+      if (flipped && key >= '1' && key <= '4') { rate(id, +key); return true; }
+      if (key === 'u' && run.undo) { undo(); return true; }
+    };
+    if (!flipped) face.addEventListener('click', flip);
+    else swipe(face, function (right) { rate(id, right ? 3 : 1); });
+  }
+  function backOf(c) {
+    var b = core.parseBack(c.b);
+    return el('div', { 'class': 'back' }, [
+      b.head ? el('div', { 'class': 'answer' }, [draw.glyph(draw.kindOf(b.head)), el('b', { html: b.head })]) : null,
+      b.compare ? el('div', { 'class': 'versus' }, b.points.map(function (p) {
+        return p.term
+          ? el('div', { 'class': 'side-by' }, [el('div', { 'class': 'side-head' }, [draw.glyph(draw.kindOf(p.term), 'small'), el('b', { html: p.term })]), el('span', { html: p.text })])
+          : el('p', { html: p.text });
+      })) : b.points.length ? el(b.points.length > 1 ? 'ul' : 'div', { 'class': 'points' }, b.points.map(function (p) {
+        return el(b.points.length > 1 ? 'li' : 'p', { html: (p.term ? '<b>' + p.term + '</b>: ' : '') + p.text });
+      })) : null
+    ]);
+  }
+  /* Swipe a turned card: right is Good, left is Again. */
+  function swipe(node, done) {
+    var x0 = null, y0 = 0, dx = 0, on = false;
+    node.addEventListener('touchstart', function (e) {
+      x0 = e.touches.length === 1 ? e.touches[0].clientX : null;
+      y0 = e.touches[0].clientY; dx = 0; on = false;
+    });
+    node.addEventListener('touchmove', function (e) {
+      if (x0 === null) return;
+      dx = e.touches[0].clientX - x0;
+      if (!on && Math.abs(dx) > 14 && Math.abs(dx) > 1.6 * Math.abs(e.touches[0].clientY - y0)) on = true;
+      if (!on) return;
+      e.preventDefault();
+      node.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 28 + 'deg)';
+      node.setAttribute('data-swipe', dx > 90 ? 'good' : dx < -90 ? 'again' : '');
+    }, { passive: false });
+    node.addEventListener('touchend', function () {
+      x0 = null;
+      if (on && Math.abs(dx) > 90) done(dx > 0);
+      else { node.style.transform = ''; node.setAttribute('data-swipe', ''); }
+    });
+    node.addEventListener('touchcancel', function () { x0 = null; node.style.transform = ''; });
+  }
+  function roundDone() {
+    var r = run, good = r.answers - r.again, now = Date.now();
+    var more = Math.min(ROUND, core.pickCards(CARDS, state, 0, 'due', now).length + Math.min(core.freshLeft(state, now), core.pickCards(CARDS, state, 0, 'new', now).length));
+    run = null; saveRun();
+    show([
+      el('div', { 'class': 'done' }, [
+        el('div', { 'class': 'done-ring' }, [draw.ring(good / Math.max(1, r.answers), 'big', 'Nhớ ' + percent(good, r.answers) + '%'), el('b', { text: percent(good, r.answers) + '%' })]),
+        el('h1', { text: 'Xong ' + r.size + ' thẻ!' }),
+        el('p', { 'class': 'soft', text: 'Nhớ ' + good + '/' + r.answers + ' lượt, dài nhất ' + r.best + ' thẻ liền.' })
+      ]),
+      more ? button('Ôn thêm ' + more + ' thẻ', 'primary', function () { startRound(0, 'today'); }) : null,
+      button('Về trang chính', more ? '' : 'primary', function () { goto('home'); })
+    ], 'running');
+    draw.confetti();
   }
 
   /* ---- quiz: start screen ---- */
@@ -97,64 +377,36 @@
     });
     return t;
   }
-  function resumePanel(kind) {
-    if (!run || run.kind !== kind) return null;
-    var left = kind === 'cards' ? run.queue.length : run.ids.length - run.at;
-    return el('div', { 'class': 'panel' }, [
-      el('p', { text: kind === 'cards' ? 'Đang ôn dở, còn ' + left + ' thẻ.' : 'Đang làm dở, tới câu ' + (run.at + 1) + ' trên ' + run.ids.length + '.' }),
-      button('Làm tiếp', 'primary', resume)
-    ]);
-  }
-  function resume() {
-    if (run.kind === 'cards') cardScreen();
-    else if (run.finished) resultScreen();
-    else questionScreen();
-  }
   function quizHome() {
     var pool = quizTotals(setup.topic).all;
     show([
       el('h1', { text: 'Câu tình huống' }),
-      el('p', { 'class': 'soft', text: 'Câu viết kiểu SAA-C03. Câu chưa làm ra trước, rồi tới câu từng sai.' }),
-      resumePanel('quiz'),
-      el('div', { 'class': 'panel' }, [
-        el('div', { 'class': 'field' }, [
-          el('label', { 'for': 'quiz-topic', text: 'Chủ đề' }),
-          topicSelect('quiz-topic', setup.topic, function (v) { setup.topic = v; redraw(quizHome); })
-        ]),
-        el('div', { 'class': 'field' }, [
-          el('span', { 'class': 'label', text: 'Số câu' }),
-          segment('Số câu', [[5, '5'], [10, '10'], [20, '20'], [0, 'Hết (' + pool + ')']], setup.count, function (v) { setup.count = v; redraw(quizHome); })
-        ]),
-        el('div', { 'class': 'field' }, [
-          el('span', { 'class': 'label', text: 'Cách làm' }),
-          segment('Cách làm', [[false, 'Từng câu'], [true, 'Tính giờ']], setup.timed, function (v) { setup.timed = v; redraw(quizHome); }),
-          el('p', { 'class': 'soft small', style: 'margin-top:8px', text: setup.timed ? '2 phút mỗi câu, giống tốc độ thi thật. Giải thích hiện sau khi nộp bài.' : 'Trả lời xong là thấy vì sao từng lựa chọn đúng hoặc sai.' })
-        ]),
-        button('Bắt đầu', 'primary', function () { startQuiz(setup.topic, setup.count, setup.timed); })
-      ]),
+      el('p', { 'class': 'soft', text: 'Viết theo kiểu SAA-C03. Câu chưa làm ra trước, rồi tới câu từng sai.' }),
+      run && run.kind === 'quiz' && !run.finished ? el('div', { 'class': 'panel tip' }, [
+        el('p', { text: 'Đang làm dở, tới câu ' + (run.at + 1) + ' trên ' + run.ids.length + '.' }), button('Làm tiếp', 'primary', resume)
+      ]) : null,
+      field('Chủ đề', topicSelect('quiz-topic', setup.topic, function (v) { setup.topic = v; redraw(quizHome); }), 'quiz-topic'),
+      field('Số câu', segment('Số câu', [[5, '5'], [10, '10'], [20, '20'], [0, 'Hết (' + pool + ')']], setup.count, function (v) { setup.count = v; redraw(quizHome); })),
+      field('Cách làm', segment('Cách làm', [[false, 'Từng câu'], [true, 'Tính giờ']], setup.timed, function (v) { setup.timed = v; redraw(quizHome); })),
+      el('p', { 'class': 'soft small', text: setup.timed ? '2 phút mỗi câu, giống tốc độ thi thật. Giải thích hiện sau khi nộp bài.' : 'Trả lời xong là thấy hình đường đi của đáp án và vì sao từng lựa chọn đúng hoặc sai.' }),
+      button('Bắt đầu', 'primary', function () { startQuiz(setup.topic, setup.count, setup.timed); }),
       el('h2', { text: 'Theo chủ đề' }),
-      el('ul', { 'class': 'rows' }, core.TOPICS.map(function (t) {
+      el('ul', { 'class': 'rows' }, core.TOPICS.filter(function (t) { return hasQuestions(t[0]); }).map(function (t) {
         var n = quizTotals(t[0]);
-        if (!n.all) return null;
         return el('li', {}, el('button', { type: 'button', 'class': 'row', click: function () { startQuiz(t[0], 0, false); } }, [
-          el('span', { 'class': 'grow' }, [
-            el('span', { text: t[1] }),
-            el('span', { 'class': 'bar', 'aria-hidden': 'true' }, el('i', { style: 'width:' + percent(n.right, n.all) + '%' }))
-          ]),
-          el('span', { 'class': 'num', text: 'đúng ' + n.right + '/' + n.all })
+          draw.glyph(t[3]),
+          el('span', { 'class': 'grow' }, [el('span', { 'class': 'name', text: t[1] }), meter(n.right / n.all, t[3])]),
+          el('span', { 'class': 'num', text: n.right + '/' + n.all })
         ]));
       }))
     ]);
   }
 
   /* ---- quiz: run ---- */
-  function startQuiz(topic, count, timed) {
-    var picked = core.pickQuestions(QUESTIONS, state, topic, count);
-    startWith(picked, timed);
-  }
+  function startQuiz(topic, count, timed) { startWith(core.pickQuestions(QUESTIONS, state, topic, count), timed); }
   function startWith(list, timed) {
     run = {
-      kind: 'quiz', timed: timed, at: 0, finished: false,
+      kind: 'quiz', timed: timed, at: 0, finished: false, combo: 0,
       ids: list.map(function (q) { return q.id; }),
       order: list.map(function (q) { return core.shuffle(q.o.map(function (o, i) { return i; })); }),
       picks: list.map(function () { return []; }),
@@ -164,10 +416,13 @@
     saveRun();
     questionScreen();
   }
-  function optionNode(q, i, picked, revealed, click) {
+  /* MOST, LEAST and TWO decide the answer, so they stand out as they do in the exam. */
+  function askHtml(q) {
+    return q.q.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\b(MOST|LEAST|BEST|TWO|FORECASTED)\b/g, '<mark>$1</mark>');
+  }
+  function optionNode(q, i, letter, picked, revealed, click) {
     var o = q.o[i], on = picked.indexOf(i) >= 0, many = core.rightCount(q) > 1;
-    var cls = 'opt' + (many ? ' multi' : '') + (revealed ? ' done' : '');
-    var label = '', mark = on ? '✓' : '';
+    var cls = 'opt' + (revealed ? ' done' : ''), label = '', mark = letter;
     if (revealed && o[0]) { cls += ' right'; mark = '✓'; label = on ? 'Đúng, bạn đã chọn' : 'Đáp án đúng, bạn chưa chọn'; }
     else if (revealed && on) { cls += ' wrong'; mark = '✕'; label = 'Bạn đã chọn, chưa đúng'; }
     return el(revealed ? 'div' : 'button', revealed ? { 'class': cls } : {
@@ -181,8 +436,10 @@
       ])
     ]);
   }
-  function topicTag(q) {
-    return el('span', { 'class': 'tag', text: topicName[q.t] + ', ' + core.DOMAINS[q.d].toLowerCase() });
+  function explained(q) {
+    return el('div', { 'class': 'picture' }, [
+      el('p', { 'class': 'picture-title', text: topicById[q.t][1] + ', ' + core.DOMAINS[q.d].toLowerCase() }), draw.path(q.v)
+    ]);
   }
   function sourceLink(q) {
     return el('p', { 'class': 'small' }, el('a', { href: q.src, target: '_blank', rel: 'noopener', text: 'Đọc thêm trên tài liệu AWS' }));
@@ -190,14 +447,14 @@
   function questionScreen() {
     var n = run.at, q = questionById[run.ids[n]], picked = run.picks[n], need = core.rightCount(q);
     var revealed = !run.timed && run.checked[n], last = n === run.ids.length - 1;
-    var timer = el('span', { 'class': 'slot', 'aria-label': 'Thời gian còn lại' });
+    var timer = el('span', { 'class': 'timer', 'aria-label': 'Thời gian còn lại' });
     var action = el('div', { 'class': 'sticky' });
     var options = el('div', { role: need > 1 ? 'group' : 'radiogroup', 'aria-label': 'Các lựa chọn' });
 
-    function draw() {
+    function paint() {
       options.innerHTML = '';
-      run.order[n].forEach(function (i) {
-        options.appendChild(optionNode(q, i, picked, revealed, function () { choose(i); }));
+      run.order[n].forEach(function (i, k) {
+        options.appendChild(optionNode(q, i, 'ABCDE'.charAt(k), picked, revealed, function () { choose(i); }));
       });
       action.innerHTML = '';
       if (run.timed) {
@@ -206,11 +463,12 @@
           last ? button('Nộp bài', 'primary', submit) : button('Câu sau', 'primary', function () { move(1); })
         ]));
       } else if (revealed) {
-        action.appendChild(button(last ? 'Xem kết quả' : 'Câu sau', 'primary', function () { if (last) finish(); else move(1); }));
+        action.appendChild(button(last ? 'Xem kết quả' : 'Câu sau', right ? 'ok' : 'primary', next));
       } else {
         action.appendChild(button('Trả lời', 'primary', check, picked.length !== need));
       }
     }
+    function next() { if (last) finish(); else move(1); }
     function choose(i) {
       var at = picked.indexOf(i);
       if (need === 1) picked = [i];
@@ -218,13 +476,15 @@
       else picked = picked.concat(i).slice(-need);
       run.picks[n] = picked;
       saveRun();
-      draw();
+      paint();
       var again = options.children[run.order[n].indexOf(i)];
       if (again) again.focus();
     }
     function check() {
+      var ok = core.isRight(q, picked);
       run.checked[n] = true;
-      core.recordAnswer(state, q.id, core.isRight(q, picked), Date.now());
+      run.combo = ok ? run.combo + 1 : 0;
+      core.recordAnswer(state, q.id, ok, Date.now());
       saveState(); saveRun();
       questionScreen();
     }
@@ -237,24 +497,35 @@
     var right = revealed && core.isRight(q, picked);
     show([
       el('div', { 'class': 'top' }, [
-        el('button', { type: 'button', text: 'Thoát', click: function () { goto('quiz'); } }),
-        el('span', { 'class': 'where', text: 'Câu ' + (n + 1) + '/' + run.ids.length }),
-        timer
+        iconButton('close', 'Thoát', function () { goto(tab); }),
+        el('div', { 'class': 'grow' }, meter((n + (revealed ? 1 : 0)) / run.ids.length)),
+        run.timed ? timer : el('span', { 'class': 'timer', text: (n + 1) + '/' + run.ids.length })
       ]),
-      revealed ? topicTag(q) : null, // before that it would give the answer away
-      el('p', { 'class': 'question', lang: 'en', text: q.q }),
+      el('p', { 'class': 'question', lang: 'en', html: askHtml(q) }),
       need > 1 && !revealed ? el('p', { 'class': 'soft small', text: 'Chọn ' + need + ' đáp án.' }) : null,
-      revealed ? el('p', { 'class': 'verdict ' + (right ? 'ok' : 'bad'), role: 'status', text: right ? 'Đúng rồi.' : 'Chưa đúng. Xem vì sao ở từng lựa chọn.' }) : null,
+      revealed ? el('p', { 'class': 'verdict ' + (right ? 'ok' : 'bad'), role: 'status', text: right ? (run.combo >= 3 ? run.combo + ' câu đúng liền!' : 'Đúng rồi!') : 'Chưa đúng, xem đường đi của đáp án:' }) : null,
+      revealed ? explained(q) : null,
       options,
       revealed ? sourceLink(q) : null,
       action
-    ], true);
-    draw();
+    ], 'running');
+    paint();
+    onKey = function (key) {
+      var k = 'abcde'.indexOf(key.toLowerCase());
+      if (key >= '1' && key <= '5') k = +key - 1;
+      if (!revealed && k >= 0 && k < q.o.length && key.length === 1) { choose(run.order[n][k]); return true; }
+      if (key === 'Enter') {
+        if (revealed) next();
+        else if (run.timed) { if (last) submit(); else move(1); }
+        else if (picked.length === need) check();
+        return true;
+      }
+    };
     if (run.timed) {
       var tick = function () {
         var left = Math.max(0, Math.round((run.endsAt - Date.now()) / 1000));
         timer.textContent = Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
-        timer.className = 'slot' + (left < 60 ? ' late' : '');
+        timer.className = 'timer' + (left < 60 ? ' late' : '');
         if (!left) finish();
       };
       clock = setInterval(tick, 1000);
@@ -271,142 +542,65 @@
     }
     run.finished = true;
     saveRun();
-    resultScreen();
+    if (resultScreen() >= 0.8) draw.confetti();
   }
   function resultScreen() {
-    var right = 0, wrong = [], domains = {};
-    run.ids.forEach(function (id, i) {
-      var q = questionById[id], ok = core.isRight(q, run.picks[i]);
+    var right = 0, wrong = [], domains = {}, r = run;
+    r.ids.forEach(function (id, i) {
+      var q = questionById[id], ok = core.isRight(q, r.picks[i]);
       var d = domains[q.d] = domains[q.d] || [0, 0];
       d[1]++;
       if (ok) { right++; d[0]++; } else wrong.push(q);
     });
-    var all = run.ids.length, finished = run;
+    var all = r.ids.length, share = right / all;
     show([
-      el('p', { 'class': 'soft', style: 'margin:8px 0 2px', text: 'Kết quả' }),
-      el('p', { 'class': 'score', text: right + '/' + all }),
-      el('p', { 'class': 'soft', text: 'Đúng ' + percent(right, all) + '%.' }),
-      el('ul', { 'class': 'rows' }, ['S', 'R', 'P', 'C'].map(function (k) {
+      el('div', { 'class': 'done' }, [
+        el('div', { 'class': 'done-ring' }, [draw.ring(share, 'big', 'Đúng ' + percent(right, all) + '%'), el('b', { text: right + '/' + all })]),
+        el('h1', { text: share >= 0.8 ? 'Tốt lắm!' : share >= 0.6 ? 'Gần tới rồi' : 'Xem lại câu sai nhé' })
+      ]),
+      el('ul', { 'class': 'rows' }, ['S', 'R', 'P', 'C'].filter(function (k) { return domains[k]; }).map(function (k) {
         var d = domains[k];
-        return d ? el('li', {}, el('div', { 'class': 'row' }, [
-          el('span', { 'class': 'grow' }, [
-            el('span', { text: core.DOMAINS[k] }),
-            el('span', { 'class': 'bar', 'aria-hidden': 'true' }, el('i', { style: 'width:' + percent(d[0], d[1]) + '%' }))
-          ]),
+        return el('li', {}, el('div', { 'class': 'row' }, [
+          el('span', { 'class': 'grow' }, [el('span', { 'class': 'name', text: core.DOMAINS[k] }), meter(d[0] / d[1])]),
           el('span', { 'class': 'num', text: d[0] + '/' + d[1] })
-        ])) : null;
+        ]));
       })),
-      el('div', { style: 'margin-top:16px' }, [
+      el('div', { 'class': 'after' }, [
         wrong.length ? button('Làm lại ' + wrong.length + ' câu sai', 'primary', function () { startWith(wrong, false); }) : null,
-        button('Về trang chính', wrong.length ? '' : 'primary', function () { run = null; saveRun(); goto('quiz'); })
+        button('Về trang chính', wrong.length ? '' : 'primary', function () { run = null; saveRun(); goto('home'); })
       ]),
       el('h2', { text: 'Xem lại từng câu' }),
-      el('ul', { 'class': 'rows' }, finished.ids.map(function (id, i) {
-        var q = questionById[id], ok = core.isRight(q, finished.picks[i]);
-        return el('li', {}, el('button', { type: 'button', 'class': 'row', click: function () { reviewScreen(finished, i); } }, [
-          el('span', { 'class': 'grow small', lang: 'en', text: q.q.slice(0, 90) + '…' }),
-          el('span', { 'class': 'num verdict ' + (ok ? 'ok' : 'bad'), style: 'margin:0', text: ok ? 'Đúng' : 'Sai' })
+      el('ul', { 'class': 'rows' }, r.ids.map(function (id, i) {
+        var q = questionById[id], ok = core.isRight(q, r.picks[i]);
+        return el('li', {}, el('button', { type: 'button', 'class': 'row', click: function () { reviewScreen(r, i); } }, [
+          draw.glyph(topicById[q.t][3]),
+          el('span', { 'class': 'grow small', lang: 'en', text: q.q.slice(0, 70).replace(/\s+\S*$/, '') + '…' }),
+          el('span', { 'class': 'num ' + (ok ? 'ok' : 'bad'), text: ok ? 'Đúng' : 'Sai' })
         ]));
       }))
-    ], true);
+    ], 'running');
+    return share;
   }
   function reviewScreen(from, i) {
-    var q = questionById[from.ids[i]], next = i + 1 < from.ids.length;
+    var q = questionById[from.ids[i]], more = i + 1 < from.ids.length;
+    function next() { if (more) reviewScreen(from, i + 1); else resultScreen(); }
     show([
       el('div', { 'class': 'top' }, [
-        el('button', { type: 'button', text: 'Kết quả', click: resultScreen }),
-        el('span', { 'class': 'where', text: 'Câu ' + (i + 1) + '/' + from.ids.length }),
-        el('span', { 'class': 'slot' })
+        iconButton('close', 'Về kết quả', resultScreen), el('div', { 'class': 'grow' }, meter((i + 1) / from.ids.length)),
+        el('span', { 'class': 'timer', text: (i + 1) + '/' + from.ids.length })
       ]),
-      topicTag(q),
-      el('p', { 'class': 'question', lang: 'en', text: q.q }),
-      el('div', {}, from.order[i].map(function (k) { return optionNode(q, k, from.picks[i], true); })),
+      el('p', { 'class': 'question', lang: 'en', html: askHtml(q) }),
+      explained(q),
+      el('div', {}, from.order[i].map(function (k, x) { return optionNode(q, k, 'ABCDE'.charAt(x), from.picks[i], true); })),
       sourceLink(q),
-      el('div', { 'class': 'sticky' }, button(next ? 'Câu sau' : 'Về kết quả', 'primary', function () { if (next) reviewScreen(from, i + 1); else resultScreen(); }))
-    ], true);
-  }
-
-  /* ---- cards ---- */
-  function cardsHome() {
-    var today = core.dayOf(Date.now());
-    if (!setup.filter) setup.filter = state.anki ? 'new' : 'all';
-    function count(f) { return core.pickCards(CARDS, state, setup.cardTopic, f, today).length; }
-    var filters = [['due', 'Tới hạn'], ['new', 'Chưa học'], ['often', 'Hay sai'], ['all', 'Tất cả']];
-    var chosen = count(setup.filter);
-    show([
-      el('h1', { text: 'Thẻ ghi nhớ' }),
-      el('p', { 'class': 'soft', text: 'Bộ 424 thẻ Essentials. Ôn ở đây không đồng bộ ngược về Anki.' }),
-      state.anki ? null : el('div', { 'class': 'panel' }, [
-        el('p', { text: 'Nạp file tiến độ Anki để trang biết thẻ nào tới hạn, chưa học và hay sai.' }),
-        button('Nạp tiến độ', '', function () { goto('progress'); })
-      ]),
-      resumePanel('cards'),
-      el('div', { 'class': 'panel' }, [
-        el('div', { 'class': 'field' }, [
-          el('label', { 'for': 'card-topic', text: 'Chủ đề' }),
-          topicSelect('card-topic', setup.cardTopic, function (v) { setup.cardTopic = v; redraw(cardsHome); })
-        ]),
-        el('div', { 'class': 'field' }, [
-          el('span', { 'class': 'label', text: 'Loại thẻ' }),
-          segment('Loại thẻ', filters, setup.filter, function (v) { setup.filter = v; redraw(cardsHome); })
-        ]),
-        button(chosen ? 'Ôn ' + chosen + ' thẻ' : 'Không có thẻ nào', 'primary', startCards, !chosen)
-      ]),
-      el('p', { 'class': 'soft small', text: 'Thẻ hay sai là thẻ đã quên từ 3 lần trở lên.' })
-    ]);
-  }
-  function startCards() {
-    var list = core.pickCards(CARDS, state, setup.cardTopic, setup.filter, core.dayOf(Date.now()));
-    run = { kind: 'cards', queue: core.shuffle(list).map(function (c) { return c.id; }), good: 0, again: 0 };
-    saveRun();
-    cardScreen();
-  }
-  function cardScreen(flipped) {
-    if (!run.queue.length) {
-      var good = run.good, again = run.again;
-      run = null; saveRun();
-      show([
-        el('h1', { text: 'Xong lượt này' }),
-        el('p', { text: 'Nhớ ' + good + ' thẻ, quên ' + again + ' lần.' }),
-        button('Về mục Thẻ', 'primary', function () { goto('cards'); })
-      ], true);
-      return;
-    }
-    var c = cardById[run.queue[0]];
-    var front = c.c ? core.clozeHtml(c.f, c.c, !!flipped) : c.f;
-    function rate(remembered) {
-      var id = run.queue.shift();
-      core.recordCard(state, id, remembered, Date.now());
-      if (remembered) run.good++;
-      else { run.again++; run.queue.splice(Math.min(5, run.queue.length), 0, id); } // comes back a few cards later
-      saveState(); saveRun();
-      cardScreen();
-    }
-    show([
-      el('div', { 'class': 'top' }, [
-        el('button', { type: 'button', text: 'Thoát', click: function () { goto('cards'); } }),
-        el('span', { 'class': 'where', text: 'Còn ' + run.queue.length + ' thẻ' }),
-        el('span', { 'class': 'slot' })
-      ]),
-      el('span', { 'class': 'tag' }, [topicName[c.t], c.x ? el('b', { text: ', bẫy hay gặp' }) : null]),
-      el('div', { 'class': 'panel flash', lang: 'en' }, [
-        el('div', { html: front }),
-        flipped ? el('div', { 'class': 'back', html: c.b }) : null
-      ]),
-      el('div', { 'class': 'sticky' }, flipped
-        ? el('div', { 'class': 'pair' }, [
-          button('Quên', 'bad', function () { rate(false); }),
-          button('Nhớ', 'ok', function () { rate(true); })
-        ])
-        : button('Xem đáp án', 'primary', function () { cardScreen(true); }))
-    ], true);
+      el('div', { 'class': 'sticky' }, button(more ? 'Câu sau' : 'Về kết quả', 'primary', next))
+    ], 'running');
+    onKey = function (key) { if (key === 'Enter') { next(); return true; } };
   }
 
   /* ---- progress ---- */
   function progressHome(message, bad) {
-    var today = core.dayOf(Date.now()), t = quizTotals(0);
-    var due = core.pickCards(CARDS, state, 0, 'due', today).length;
-    var fresh = core.pickCards(CARDS, state, 0, 'new', today).length;
+    var now = Date.now(), t = quizTotals(0), hasCards = state.anki || Object.keys(state.c).length;
     var file = el('input', { type: 'file', id: 'import-file', 'class': 'small', change: function () {
       var reader = new FileReader();
       if (!file.files[0]) return;
@@ -416,41 +610,41 @@
     } });
     var paste = el('textarea', { id: 'import-text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
     var out = el('textarea', { id: 'export-text', readonly: true, hidden: true, 'aria-label': 'Nội dung file tiến độ' });
-    var byTopic = [
-      el('h2', { text: 'Theo chủ đề' }),
-      el('ul', { 'class': 'rows' }, core.TOPICS.map(function (x) {
-        var n = quizTotals(x[0]), cards = core.pickCards(CARDS, state, x[0], 'all', today).length;
-        var seen = cards - core.pickCards(CARDS, state, x[0], 'new', today).length;
-        return el('li', {}, el('div', { 'class': 'row' }, [
-          el('span', { 'class': 'grow' }, [el('span', { text: x[1] }), el('br'), el('span', { 'class': 'soft small', text: x[2] })]),
-          el('span', { 'class': 'num' }, [n.all ? 'câu ' + n.right + '/' + n.all : 'chưa có câu', el('br'), 'thẻ ' + seen + '/' + cards])
-        ]));
-      }))
-    ];
+    var exam = el('input', { type: 'date', id: 'exam-date', value: state.s.exam, change: function () {
+      state.s.exam = core.dayOfDate(exam.value) === null ? '' : exam.value;
+      saveState();
+    } });
+    var byTopic = [el('h2', { text: 'Theo chủ đề' }), el('ul', { 'class': 'rows' }, core.TOPICS.map(function (x) { return topicRow(x[0]); }))];
     var importing = [
       el('h2', { text: 'Nạp tiến độ' }),
       el('div', { 'class': 'panel' }, [
-        el('div', { 'class': 'field' }, [el('label', { 'for': 'import-file', text: 'Chọn file .json' }), file]),
-        el('div', { 'class': 'field' }, [el('label', { 'for': 'import-text', text: 'Hoặc dán nội dung file' }), paste]),
+        field('Chọn file .json', file, 'import-file'),
+        field('Hoặc dán nội dung file', paste, 'import-text'),
         button('Nạp nội dung đã dán', '', function () { importText(paste.value); }),
-        el('p', { 'class': 'soft small', style: 'margin-top:12px', text: state.anki ? 'Đang dùng tiến độ Anki ngày ' + state.anki.asOf.split('-').reverse().join('/') + '. Nạp thêm file không làm mất phần mới hơn trên máy.' : 'Chưa có tiến độ Anki. Nạp file không làm mất phần đã làm trên máy.' })
+        el('p', { 'class': 'soft small after', text: state.anki ? 'Đang dùng tiến độ Anki ngày ' + state.anki.asOf.split('-').reverse().join('/') + '. Nạp thêm file không làm mất phần mới hơn trên máy.' : 'Chưa có tiến độ Anki. Nạp file không làm mất phần đã làm trên máy.' })
       ])
     ];
     show([
       el('h1', { text: 'Tiến độ' }),
       message ? el('p', { 'class': 'verdict ' + (bad ? 'bad' : 'ok'), role: 'status', text: message }) : null,
       el('div', { 'class': 'stats' }, [
-        stat(t.right + '/' + t.all, 'câu đúng'),
-        stat(state.anki ? String(due) : '?', 'thẻ tới hạn'),
-        stat(state.anki ? String(fresh) : '?', 'thẻ chưa học')
+        stat(Math.round(core.solidity(CARDS, state, 0) * 100) + '%', 'độ vững'),
+        stat(String(core.pickCards(CARDS, state, 0, 'due', now).length), 'tới hạn'),
+        stat(String(core.pickCards(CARDS, state, 0, 'new', now).length), 'chưa học'),
+        stat(t.right + '/' + t.all, 'câu đúng')
       ])
-    ].concat(state.anki ? byTopic.concat(importing) : importing.concat(byTopic), [ // first visit: import comes first
+    ].concat(hasCards ? byTopic.concat(importing) : importing.concat(byTopic), [ // first visit: import comes first
+      el('h2', { text: 'Cài đặt' }),
+      el('div', { 'class': 'panel' }, [
+        field('Ngày thi', exam, 'exam-date'),
+        field('Thẻ mới mỗi ngày', segment('Thẻ mới mỗi ngày', [[0, '0'], [10, '10'], [20, '20'], [30, '30']], state.s.fresh, function (v) { state.s.fresh = v; saveState(); redraw(progressHome); }))
+      ]),
       el('h2', { text: 'Xuất tiến độ' }),
       el('div', { 'class': 'panel' }, [
-        el('p', { 'class': 'soft small', text: 'Tiến độ chỉ nằm trên điện thoại này. Safari có thể xoá nếu 7 ngày không mở trang, nên thỉnh thoảng hãy xuất ra một bản.' }),
+        el('p', { 'class': 'soft small', text: 'Tiến độ chỉ nằm trên máy này. Safari có thể xoá nếu 7 ngày không mở trang, nên thỉnh thoảng hãy xuất ra một bản.' }),
         button('Lưu thành file', '', function () { exportFile(out); }),
         button('Chép nội dung', '', function () { copyText(out); }),
-        el('p', { id: 'export-status', 'class': 'small', role: 'status', style: 'margin:12px 0 0' }),
+        el('p', { id: 'export-status', 'class': 'small after', role: 'status' }),
         out
       ]),
       el('p', { 'class': 'soft small', text: 'Nếu muốn thêm trang vào Màn hình chính, hãy thêm trước rồi mới nạp tiến độ trong đó, vì bản ngoài Màn hình chính lưu riêng với Safari.' })
@@ -461,8 +655,8 @@
     var data;
     try { data = core.readFile(text, questionById, cardById); } catch (e) { progressHome(e.message, true); return; }
     core.merge(state, data);
+    if (run && run.kind === 'cards') { run = null; saveRun(); }
     saveState();
-    setup.filter = '';
     var parts = [];
     if (data.anki) parts.push(Object.keys(data.anki.items).length + ' thẻ từ Anki');
     if (Object.keys(data.q).length) parts.push(Object.keys(data.q).length + ' câu tình huống');
@@ -501,13 +695,24 @@
   /* ---- start ---- */
   if (run && !validRun(run)) { run = null; saveRun(); }
   function validRun(r) {
-    if (r.kind === 'cards') return !!r.queue && r.queue.length > 0 && r.queue.every(function (id) { return cardById[id]; });
+    if (r.kind === 'cards') {
+      return !!r.queue && !!r.learning && r.queue.length + r.learning.length > 0 &&
+        r.queue.concat(r.learning).every(function (id) { return cardById[id]; });
+    }
     return r.kind === 'quiz' && !!r.ids && r.ids.length > 0 && r.ids.every(function (id, i) {
       return questionById[id] && r.order[i].length === questionById[id].o.length;
     });
   }
+  document.addEventListener('keydown', function (e) {
+    var on = e.target.tagName;
+    if (!onKey || e.metaKey || e.ctrlKey || e.altKey || e.repeat || on === 'INPUT' || on === 'TEXTAREA' || on === 'SELECT') return;
+    if ((e.key === ' ' || e.key === 'Enter') && on === 'BUTTON' && e.target.className.indexOf('opt') < 0) return; // the button's own press
+    if (on === 'A') return;
+    if (onKey(e.key)) e.preventDefault();
+  });
   Array.prototype.forEach.call(tabs.children, function (b) {
+    b.insertBefore(draw.line(ICON[b.getAttribute('data-tab')]), b.firstChild);
     b.addEventListener('click', function () { goto(b.getAttribute('data-tab')); });
   });
-  goto('quiz');
+  goto('home');
 })();
