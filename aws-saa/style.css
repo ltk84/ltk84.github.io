@@ -203,6 +203,12 @@ ul.points li:before{content:"";position:absolute;left:2px;top:8px;width:9px;heig
 .tabs .line{display:block;margin:0 auto 2px}
 .tabs button[aria-current=page]{color:var(--act);font-weight:700}
 
+@media (min-width:700px){ /* a computer: one column, like a sheet on a desk */
+  body{background:var(--line)}
+  main{background:var(--page);min-height:100vh}
+  .tabs{left:50%;right:auto;width:640px;margin-left:-320px}
+}
+
 @-webkit-keyframes in{from{-webkit-transform:perspective(900px) rotateY(-80deg)}to{-webkit-transform:none}}
 @keyframes in{from{transform:perspective(900px) rotateY(-80deg)}to{transform:none}}
 @-webkit-keyframes out{to{-webkit-transform:perspective(900px) rotateY(80deg)}}
