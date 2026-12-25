@@ -52,7 +52,7 @@ test('the deck is whole and holds only the markup the page expects', () => {
 });
 
 test('no review history is published with the page', () => {
-  for (const f of ['cards.js', 'questions.js', 'app.js', 'core.js', 'visuals.js', 'index.html']) {
+  for (const f of ['cards.js', 'questions.js', 'app.js', 'core.js', 'visuals.js', 'sync.js', 'index.html']) {
     assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /"(lapses|ivl_days|due_in_days|reps|items|asOf)"\s*:/, f);
   }
 });
@@ -127,13 +127,19 @@ test('the page continues from the Anki schedule', () => {
   assert.strictEqual(core.getCard(s, 'a').due, TODAY + 55);
 });
 
-test('a later Anki review beats an older one made here', () => {
-  const s = withAnki();
-  core.recordCard(s, 'a', 3, NOW);
-  s.anki = { asOf: '2026-12-28', items: { a: [2, 60, 1950, 59, 3, 14, 1] } };
+test('a newer Anki snapshot replaces only what it knows better', () => {
+  const day = 86400000, events = [
+    ['anki-first', NOW, 'anki', '', 0, anki],
+    ['card-first', NOW + day, 'card', 'a', 3, null],
+    ['anki-later', NOW, 'anki', '', 0, { asOf: '2026-12-28', items: { a: [2, 60, 1950, 59, 3, 14, 1] } }]
+  ];
+  assert.strictEqual(core.build(events.slice(0, 2)).c.a[2], 56); // a day late: (28 + 0.5) * 1.95
+  const s = core.build(events); // Anki saw the card on the 27th, after the answer here on the 26th
   assert.strictEqual(core.getCard(s, 'a').ivl, 60);
-  s.anki = { asOf: '2026-12-28', items: { a: [2, 28, 1950, -3, 3, 13, 31] } };
-  assert.strictEqual(core.getCard(s, 'a').ivl, 55);
+  assert.strictEqual(core.peekLog(s, TODAY + 1)[0], 1);
+  events[2][5] = { asOf: '2026-12-28', items: { a: [2, 28, 1950, -3, 3, 13, 31] } }; // not seen in Anki since
+  assert.strictEqual(core.getCard(core.build(events), 'a').due, TODAY + 1 + core.build(events).c.a[2]);
+  assert.ok(core.getCard(core.build(events), 'a').ivl > 50);
 });
 
 test('a round mixes due and new cards and respects the daily limit', () => {
@@ -185,24 +191,38 @@ test('card backs split into an answer, a comparison or points', () => {
   }
 });
 
-test('export and import round trip, newer record wins', () => {
-  const q = byId(Q), c = byId(C), a = core.emptyState(), b = core.emptyState();
-  a.s.exam = '2027-02-01';
-  core.recordAnswer(a, 'mon-01', false, NOW);
-  core.recordAnswer(b, 'mon-01', true, NOW + 1000);
-  core.recordCard(a, C[0].id, 3, NOW);
-  core.merge(b, core.readFile(core.writeFile(a), q, c));
-  assert.strictEqual(b.q['mon-01'][2], 1);
-  assert.strictEqual(b.s.exam, '2027-02-01');
-  assert.deepStrictEqual(b.c[C[0].id], a.c[C[0].id]);
-  core.merge(a, core.readFile(core.writeFile(b), q, c));
-  assert.deepStrictEqual([a.q, a.d], [b.q, b.d]);
+test('replaying gives the same state in any order, and undo takes an answer back', () => {
+  let n = 0;
+  const ev = (kind, item, value, data, at) => core.event(kind, item, value, data, NOW + at * 60000, () => (n++ % 97) / 97);
+  const list = [
+    ev('card', C[0].id, 3, null, 0), ev('card', C[0].id, 3, null, 11), ev('card', C[1].id, 1, null, 1),
+    ev('question', 'mon-01', 0, null, 2), ev('question', 'mon-01', 1, null, 3),
+    ev('quiz', '', 4, { all: 5, timed: false, topic: 0 }, 4), ev('set', 'exam', 0, '2027-02-01', 5), ev('set', 'fresh', 30, null, 6)
+  ];
+  const s = core.build(list);
+  assert.deepStrictEqual(core.build(list.slice().reverse()), s);
+  assert.strictEqual(s.c[C[0].id][0], core.REVIEW);
+  assert.deepStrictEqual([s.s.exam, s.s.fresh, s.quizzes.length, s.quizzes[0].right], ['2027-02-01', 30, 1, 4]);
+  assert.deepStrictEqual(Array.from(s.q['mon-01']).slice(0, 3), [1, 1, 1]);
+  const live = core.emptyState();
+  list.forEach((e) => core.apply(live, e));
+  assert.deepStrictEqual(live.c, s.c);
+  const undone = core.build(list.concat([ev('undo', list[2][0], 0, null, 7)]));
+  assert.strictEqual(undone.c[C[1].id], undefined);
+  assert.strictEqual(core.peekLog(undone, TODAY)[0], 2);
+  assert.deepStrictEqual(core.readFile(core.writeFile(list)), list);
 });
 
-test('bad files are refused with a clear message', () => {
-  const read = (t) => () => core.readFile(t, byId(Q), byId(C));
-  assert.throws(read('not json'), /không đọc được/);
-  assert.throws(read('{"a":1}'), /không phải file tiến độ/);
-  assert.throws(read('{"format":"aws-saa-progress","version":9}'), /phiên bản khác/);
-  assert.throws(read('{"format":"aws-saa-progress","version":2,"q":{"__proto__":[1,1,1,1],"mon-01":["<b>",0,0,1]}}'), /không có tiến độ/);
+test('bad files and bad events are refused', () => {
+  assert.throws(() => core.readFile('not json'), /không đọc được/);
+  assert.throws(() => core.readFile('{"a":1}'), /không phải file tiến độ/);
+  assert.throws(() => core.readFile('{"format":"aws-saa-progress","version":2}'), /phiên bản khác/);
+  assert.throws(() => core.readFile('{"format":"aws-saa-progress","version":3,"events":[["abcde",1,"card","x",3,null]]}'), /không có tiến độ/);
+  const ok = ['abcde', NOW, 'card', 'x', 3, null];
+  assert.deepStrictEqual(core.readEvent(ok), ok);
+  for (const [i, bad] of [[0, 'a b c d'], [1, '1'], [2, 'other'], [3, '__proto__'], [3, '<b>'], [4, 5], [4, '3']]) {
+    const e = ok.slice();
+    e[i] = bad;
+    assert.strictEqual(core.readEvent(e), null, String(bad));
+  }
 });

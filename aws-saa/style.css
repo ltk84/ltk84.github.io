@@ -53,7 +53,7 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 .hero-top{display:flex;align-items:flex-start;justify-content:space-between}
 .hero h1{font-size:34px;margin-bottom:6px}
 .hero p{margin:0;font-size:15px;color:#DCE3FF}
-.hero-note{text-align:center;padding-top:12px}
+.hero-note,.hero-sync{text-align:center} .hero .hero-note{padding-top:12px} .hero .hero-sync{font-size:14px;min-height:21px}
 .fire{display:flex;align-items:center;flex:none;margin-left:12px;padding:6px 12px 6px 8px;border-radius:20px;background:var(--sun);color:var(--night);font-weight:800;font-size:18px}
 .fire .line{margin-right:3px;fill:#FF7A3D}
 .city{display:block;width:100%;max-width:460px;margin:2px auto 6px}
@@ -74,7 +74,7 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 .ring.big{width:168px;height:168px}
 .ring circle{fill:none;stroke-width:13}
 .ring .track{stroke:var(--line)} .ring .fill{stroke:var(--act);stroke-linecap:round}
-.bars{display:flex;align-items:flex-end;height:142px}
+.bars{display:flex;align-items:flex-end;min-height:142px}
 .bar-col{flex:1 1 0;min-width:0;text-align:center;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
 .bar-col span{display:block}
 .bar-v{margin:3px 12%;border-radius:6px;background:var(--act)}
@@ -113,7 +113,7 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 /* forms */
 .field{margin-bottom:16px}
 .field .label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
-select,textarea,input[type=date]{display:block;width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:var(--page)}
+select,textarea,input[type=date],input[type=email],input[type=password]{display:block;width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:var(--page)}
 textarea{min-height:84px}
 input[type=file]{display:block;width:100%;padding:12px 0}
 .seg{display:flex;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--page)}

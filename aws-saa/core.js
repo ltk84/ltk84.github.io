@@ -1,4 +1,4 @@
-/* Rules: the Anki-style scheduler, choosing what to study, progress files.
+/* Rules: the study history, the Anki-style scheduler, choosing what to study.
    No DOM and no storage here, so _test/core.test.js can run it in Node.
    ES5 only: this page has to work on iPhones that can no longer be updated. */
 (function (root) {
@@ -36,7 +36,8 @@
   };
   var NEW = 0, LEARN = 1, REVIEW = 2, RELEARN = 3;
 
-  function emptyState() { return { v: 2, q: {}, c: {}, d: {}, s: { exam: '', fresh: 20 }, anki: null }; }
+  function map() { return Object.create(null); }
+  function emptyState() { return { q: map(), c: map(), d: map(), s: { exam: '', fresh: 20 }, anki: null, quizzes: [] }; }
 
   /* ---- days ---- */
   function dayOf(ms) {
@@ -57,23 +58,25 @@
   }
 
   /* ---- cards ----
-     Saved record: [type, due, interval, ease, lapses, reps, step, time of last answer].
+     Record: [type, due, interval, ease, lapses, reps, step, time of last answer].
      `due` is a time in ms while (re)learning and a day number in review.
-     Anki item:    [type, interval, ease, due in days, lapses, reps, days since last review],
-     all counted from anki.asOf. The later review wins. */
+     Anki item: [type, interval, ease, due in days, lapses, reps, days since last review],
+     all counted from anki.asOf. */
   function getCard(state, id) {
-    var own = state.c[id], base = state.anki && state.anki.items[id], asOf;
-    if (base) asOf = dayOfDate(state.anki.asOf);
-    if (own && !(base && base[0] !== NEW && asOf - base[6] > dayOf(own[7]))) {
-      return { type: own[0], due: own[1], ivl: own[2], ease: own[3], lapses: own[4], reps: own[5], step: own[6] };
-    }
+    var own = state.c[id], base = state.anki && state.anki.items[id];
+    if (own) return { type: own[0], due: own[1], ivl: own[2], ease: own[3], lapses: own[4], reps: own[5], step: own[6] };
     if (base && base[0] !== NEW) {
       return {
-        type: base[0], due: base[0] === REVIEW ? asOf + base[3] : 0,
+        type: base[0], due: base[0] === REVIEW ? dayOfDate(state.anki.asOf) + base[3] : 0,
         ivl: base[1], ease: base[2], lapses: base[4], reps: base[5], step: 0
       };
     }
     return { type: NEW, due: 0, ivl: 0, ease: ANKI.ease, lapses: 0, reps: 0, step: 0 };
+  }
+  /* Anki already knows about this card's later review, so an older answer here is only counted. */
+  function ankiIsNewer(state, id, at) {
+    var base = state.anki && state.anki.items[id];
+    return !!base && base[0] !== NEW && dayOfDate(state.anki.asOf) - base[6] > dayOf(at);
   }
   function isLearning(card) { return card.type === LEARN || card.type === RELEARN; }
   function isDue(card, now) {
@@ -143,7 +146,7 @@
   }
   function recordCard(state, id, rating, now) {
     var before = getCard(state, id), n = answer(before, rating, now), log = logOf(state, now);
-    state.c[id] = [n.type, n.due, n.ivl, n.ease, n.lapses, n.reps, n.step, now];
+    if (!ankiIsNewer(state, id, now)) state.c[id] = [n.type, n.due, n.ivl, n.ease, n.lapses, n.reps, n.step, now];
     log[0]++;
     if (rating === 1) log[1]++;
     if (before.type === NEW) log[2]++;
@@ -279,71 +282,86 @@
     if (right) log[4]++;
   }
 
-  /* ---- progress files ---- */
-  function isInt(x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x; }
-  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
-  function cleanRecords(source, size, known, ok) {
-    var out = {}, id, r;
-    for (id in source || {}) {
-      r = source[id];
-      if (known ? !has(known, id) : !/^\d{4,6}$/.test(id)) continue;
-      if (Object.prototype.toString.call(r) !== '[object Array]' || r.length !== size || !r.every(isInt)) continue;
-      if (ok && !ok(r)) continue;
-      out[id] = r.slice();
-    }
-    return out;
+  /* ---- history ----
+     Everything that happened is a list of events, and the state above is worked
+     out by replaying them. Two devices that were both used simply put their lists
+     together, so no answer is lost. Nothing in the list is ever changed; taking
+     an answer back adds an 'undo' event that names it.
+     Event: [id, time, kind, item, value, data]
+       card      card id      1 Again to 4 Easy
+       question  question id  1 right, 0 wrong
+       quiz                   questions right    { all, timed, topic }
+       undo      event id
+       set       exam|fresh   cards per day      date of the exam
+       anki                                      { asOf, items }                */
+  function event(kind, item, value, data, now, random) {
+    var r = random || Math.random, tail = '', i;
+    for (i = 0; i < 8; i++) tail += Math.floor(r() * 36).toString(36);
+    return [now.toString(36) + '-' + tail, now, kind, item || '', value || 0, data || null];
   }
-  function countKeys(o) { return Object.keys(o).length; }
-  function fail(message) { throw new Error(message); }
-
-  /* Accepts a file this page exported, the Anki progress file, or both in one. */
-  function readFile(text, knownQuestions, knownCards) {
-    var data, result, s;
-    try { data = JSON.parse(text); } catch (e) { fail('File này không đọc được. Hãy chọn đúng file tiến độ có đuôi .json.'); }
-    if (!data || data.format !== 'aws-saa-progress') fail('Đây không phải file tiến độ của trang ôn SAA.');
-    if (data.version !== 2) fail('File này thuộc phiên bản khác của trang. Hãy tải lại trang rồi thử lại.');
-    s = data.s || {};
-    result = {
-      q: cleanRecords(data.q, 4, knownQuestions, function (r) { return r[3] > 0; }),
-      c: cleanRecords(data.c, 8, knownCards, function (r) { return r[0] >= 1 && r[0] <= 3 && r[3] >= ANKI.minEase && r[7] > 0; }),
-      d: cleanRecords(data.d, 5, null),
-      s: {
-        exam: dayOfDate(s.exam) !== null ? s.exam : '',
-        fresh: isInt(s.fresh) && s.fresh >= 0 && s.fresh <= 200 ? s.fresh : null
-      },
-      anki: null
-    };
-    if (data.anki && dayOfDate(data.anki.asOf) !== null) {
-      result.anki = {
-        asOf: data.anki.asOf,
-        items: cleanRecords(data.anki.items, 7, knownCards, function (r) { return r[0] === 0 || (r[0] <= 3 && r[2] >= ANKI.minEase); })
-      };
-      if (!countKeys(result.anki.items)) result.anki = null;
-    }
-    if (!result.anki && !countKeys(result.q) && !countKeys(result.c)) fail('File đúng loại nhưng không có tiến độ nào trong đó.');
-    return result;
+  function apply(state, e) {
+    var at = e[1], item = e[3], value = e[4];
+    if (e[2] === 'card') return recordCard(state, item, value, at);
+    if (e[2] === 'question') recordAnswer(state, item, value === 1, at);
+    else if (e[2] === 'quiz') state.quizzes.push({ at: at, right: value, all: e[5].all, timed: e[5].timed, topic: e[5].topic });
+    else if (e[2] === 'set') state.s[item] = item === 'exam' ? e[5] || '' : value;
   }
-  /* For each item the newer record wins, so importing never loses newer work. */
-  function merge(state, incoming) {
-    function newer(mine, theirs, at) {
-      Object.keys(theirs).forEach(function (id) {
-        if (!mine[id] || theirs[id][at] > mine[id][at]) mine[id] = theirs[id];
-      });
-    }
-    newer(state.q, incoming.q, 3);
-    newer(state.c, incoming.c, 7);
-    Object.keys(incoming.d).forEach(function (day) {
-      var mine = state.d[day] || [0, 0, 0, 0, 0];
-      state.d[day] = mine.map(function (x, i) { return Math.max(x, incoming.d[day][i]); });
+  function build(events) {
+    var state = emptyState(), undone = map(), anki = null;
+    events.forEach(function (e) {
+      if (e[2] === 'undo') undone[e[3]] = 1;
+      if (e[2] === 'anki' && (!anki || e[5].asOf > anki[5].asOf || (e[5].asOf === anki[5].asOf && e[1] > anki[1]))) anki = e;
     });
-    if (incoming.s.exam) state.s.exam = incoming.s.exam;
-    if (incoming.s.fresh !== null) state.s.fresh = incoming.s.fresh;
-    if (incoming.anki && (!state.anki || incoming.anki.asOf >= state.anki.asOf)) state.anki = incoming.anki;
+    if (anki) state.anki = anki[5]; // the latest snapshot is the ground everything else is replayed on
+    events.filter(function (e) { return !undone[e[0]] && e[2] !== 'undo' && e[2] !== 'anki'; })
+      .sort(function (a, b) { return a[1] - b[1] || (a[0] < b[0] ? -1 : 1); })
+      .forEach(function (e) { apply(state, e); });
     return state;
   }
-  function writeFile(state) {
-    return JSON.stringify({ format: 'aws-saa-progress', version: 2, q: state.q, c: state.c, d: state.d, s: state.s, anki: state.anki });
+
+  function isInt(x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x; }
+  function isArray(x) { return Object.prototype.toString.call(x) === '[object Array]'; }
+  function isDate(x) { return typeof x === 'string' && dayOfDate(x) !== null; }
+  function inRange(x, lo, hi) { return isInt(x) && x >= lo && x <= hi; }
+  /* A checked copy of an event that came from a file or from the other device, or null. */
+  function readEvent(e) {
+    var d, items, id, r;
+    if (!isArray(e) || !/^[A-Za-z0-9][A-Za-z0-9-]{4,39}$/.test(e[0]) || !inRange(e[1], 1.5e12, 9e12)) return null;
+    if (typeof e[3] !== 'string' || !/^[A-Za-z0-9-]{0,40}$/.test(e[3]) || !isInt(e[4])) return null;
+    d = e[5];
+    switch (e[2]) {
+      case 'card': return e[3] && inRange(e[4], 1, 4) ? e.slice(0, 5).concat(null) : null;
+      case 'question': return e[3] && inRange(e[4], 0, 1) ? e.slice(0, 5).concat(null) : null;
+      case 'undo': return e[3] ? e.slice(0, 5).concat(null) : null;
+      case 'quiz':
+        if (!d || !inRange(d.all, 1, 500) || !inRange(e[4], 0, d.all)) return null;
+        return e.slice(0, 5).concat({ all: d.all, timed: !!d.timed, topic: inRange(d.topic, 0, 99) ? d.topic : 0 });
+      case 'set':
+        if (e[3] === 'exam') return !d || isDate(d) ? e.slice(0, 5).concat(d || null) : null;
+        return e[3] === 'fresh' && inRange(e[4], 0, 200) ? e.slice(0, 5).concat(null) : null;
+      case 'anki':
+        if (!d || !isDate(d.asOf) || !d.items) return null;
+        items = {};
+        for (id in d.items) {
+          r = d.items[id];
+          if (/^\d{1,20}$/.test(id) && isArray(r) && r.length === 7 && r.every(isInt) && inRange(r[0], 0, 3) && (!r[0] || r[2] >= ANKI.minEase)) items[id] = r.slice();
+        }
+        return Object.keys(items).length ? e.slice(0, 5).concat({ asOf: d.asOf, items: items }) : null;
+    }
+    return null;
   }
+
+  /* ---- progress files ---- */
+  function readFile(text) {
+    var data, events;
+    try { data = JSON.parse(text); } catch (e) { throw new Error('File này không đọc được. Hãy chọn đúng file tiến độ có đuôi .json.'); }
+    if (!data || data.format !== 'aws-saa-progress') throw new Error('Đây không phải file tiến độ của trang ôn SAA.');
+    if (data.version !== 3 || !isArray(data.events)) throw new Error('File này thuộc phiên bản khác của trang. Hãy tải lại trang rồi thử lại.');
+    events = data.events.map(readEvent).filter(Boolean);
+    if (!events.length) throw new Error('File đúng loại nhưng không có tiến độ nào trong đó.');
+    return events;
+  }
+  function writeFile(events) { return JSON.stringify({ format: 'aws-saa-progress', version: 3, events: events }); }
 
   var core = {
     TOPICS: TOPICS, DOMAINS: DOMAINS, SECONDS_PER_QUESTION: SECONDS_PER_QUESTION,
@@ -354,7 +372,7 @@
     pickCards: pickCards, todayRound: todayRound, nextInRound: nextInRound, forecast: forecast, solidity: solidity,
     clozeHtml: clozeHtml, parseBack: parseBack,
     isRight: isRight, rightCount: rightCount, pickQuestions: pickQuestions, recordAnswer: recordAnswer,
-    readFile: readFile, merge: merge, writeFile: writeFile
+    event: event, apply: apply, build: build, readEvent: readEvent, readFile: readFile, writeFile: writeFile
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   else root.SAA = core;

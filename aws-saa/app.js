@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var core = window.SAA, draw = window.SAA_VISUALS, QUESTIONS = window.SAA_QUESTIONS, CARDS = window.SAA_CARDS;
-  var KEY = 'aws-saa.progress', RUN_KEY = 'aws-saa.run', ROUND = 20;
+  var RUN_KEY = 'aws-saa.run', ROUND = 20;
   var view = document.getElementById('view'), tabs = document.getElementById('tabs'), notice = document.getElementById('notice');
   var ICON = {
     home: 'M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z', cards: 'M4 8h12v12H4zM8 8V4h12v12h-4',
@@ -19,21 +19,34 @@
   function load(key) {
     try { return JSON.parse(window.localStorage.getItem(key)); } catch (e) { return null; }
   }
-  function save(key, value) {
-    try {
-      if (value === null) window.localStorage.removeItem(key);
-      else window.localStorage.setItem(key, JSON.stringify(value));
-      notice.hidden = true;
-    } catch (e) {
-      notice.textContent = 'Điện thoại không lưu được tiến độ. Vẫn học được, nhưng nhớ vào Tiến độ để xuất ra trước khi đóng trang.';
-      notice.hidden = false;
-    }
+  function full(yes) {
+    if (yes) notice.textContent = 'Điện thoại không lưu được tiến độ. Vẫn học được, nhưng nhớ vào Tiến độ để xuất ra trước khi đóng trang.';
+    notice.hidden = !yes;
   }
-  var state = load(KEY), run = load(RUN_KEY), clock = null, onKey = null, tab = 'home';
-  if (!state || state.v !== 2 || !state.q || !state.c || !state.d || !state.s) state = core.emptyState();
+  function saveRun() {
+    try {
+      if (run) window.localStorage.setItem(RUN_KEY, JSON.stringify(run));
+      else window.localStorage.removeItem(RUN_KEY);
+    } catch (e) { full(true); }
+  }
+  /* Private windows of old Safari have no usable storage; the page still runs there. */
+  var storage = (function () { try { return window.localStorage; } catch (e) { return null; } })() ||
+    { getItem: function () { return null; }, setItem: function () { throw new Error('no storage'); }, removeItem: function () {} };
+  var clock = null, onKey = null, tab = 'home', run = load(RUN_KEY);
+  var sync = window.SAA_SYNC({
+    core: core, storage: storage, fetch: function (url, init) { return window.fetch(url, init); },
+    full: full, status: syncStatus,
+    changed: function () { state = core.build(sync.events()); refresh(); }
+  });
+  var state = core.build(sync.events());
   var setup = { count: 10, timed: false, topic: 0, cardTopic: 0, filter: 'today' };
-  function saveState() { save(KEY, state); }
-  function saveRun() { save(RUN_KEY, run); }
+  /* Everything the page remembers goes through here. Returns the event's id. */
+  function record(kind, item, value, data) {
+    var e = core.event(kind, item, value, data, Date.now());
+    if (kind === 'undo') { sync.add([e]); state = core.build(sync.events()); } else { core.apply(state, e); sync.add([e]); }
+    return e[0];
+  }
+  function add(events) { var n = sync.add(events); state = core.build(sync.events()); return n; }
 
   /* ---- small DOM helpers ---- */
   function el(tag, attrs, children) {
@@ -93,6 +106,23 @@
     if (kind) i.style.backgroundColor = draw.KINDS[kind][0];
     return el('span', { 'class': 'meter', 'aria-hidden': 'true' }, i);
   }
+  /* New progress came from the other device. A session on screen is left alone. */
+  function refresh() {
+    var on = document.activeElement;
+    if (document.body.className === 'running' || (on && /^(INPUT|TEXTAREA|SELECT)$/.test(on.tagName))) return;
+    redraw(function () { goto(tab); });
+  }
+  function syncText() {
+    var s = sync.status(), n = sync.waiting(), d = new Date(s.at);
+    if (!sync.email()) return '';
+    if (s.state === 'busy') return 'Đang đồng bộ…';
+    if (s.state === 'offline' || s.state === 'error') return s.message + (n ? ' ' + n + ' mục đang chờ gửi.' : '');
+    return s.at ? 'Đã đồng bộ lúc ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : n ? n + ' mục đang chờ gửi' : '';
+  }
+  function syncStatus() {
+    var line = document.getElementById('sync-status');
+    if (line) line.textContent = syncText();
+  }
   function goto(name) {
     tab = name;
     Array.prototype.forEach.call(tabs.children, function (b) {
@@ -123,11 +153,12 @@
         run && run.kind === 'cards'
           ? button('Ôn tiếp, còn ' + (run.queue.length + run.learning.length) + ' thẻ', 'sun', resume)
           : button(due + fresh ? 'Ôn ' + Math.min(ROUND, due + fresh) + ' thẻ' : 'Hết thẻ hôm nay', 'sun', function () { startRound(0, 'today'); }, !(due + fresh)),
-        el('p', { 'class': 'hero-note', text: due + ' thẻ tới hạn, ' + fresh + ' thẻ mới cho hôm nay' })
+        el('p', { 'class': 'hero-note', text: due + ' thẻ tới hạn, ' + fresh + ' thẻ mới cho hôm nay' }),
+        sync.email() ? el('p', { id: 'sync-status', 'class': 'hero-sync', text: syncText() }) : null
       ]),
-      state.anki || Object.keys(state.c).length ? null : el('div', { 'class': 'panel tip' }, [
-        el('p', { text: 'Nạp file tiến độ Anki để nối tiếp lịch ôn cũ, không phải học lại từ đầu.' }),
-        button('Nạp tiến độ', '', function () { goto('progress'); })
+      sync.email() ? null : el('div', { 'class': 'panel tip' }, [
+        el('p', { text: 'Đăng nhập bằng tài khoản Time để điện thoại và máy tính dùng chung một tiến độ.' }),
+        button('Đăng nhập', '', function () { goto('progress'); })
       ]),
       el('div', { 'class': 'today' }, [
         el('div', { 'class': 'goal' }, [
@@ -237,13 +268,13 @@
     else questionScreen();
   }
   function rate(id, rating) {
-    var now = Date.now(), at = run.queue.indexOf(id), next;
+    var at = run.queue.indexOf(id), next;
     var before = {
-      id: id, card: state.c[id] || null, day: core.dayOf(now), log: core.peekLog(state, core.dayOf(now)).slice(),
-      queue: run.queue.slice(), learning: run.learning.slice(),
+      id: id, queue: run.queue.slice(), learning: run.learning.slice(),
       finished: run.finished, answers: run.answers, again: run.again, combo: run.combo, best: run.best
     };
-    next = core.recordCard(state, id, rating, now);
+    before.event = record('card', id, rating);
+    next = core.getCard(state, id);
     if (at >= 0) run.queue.splice(at, 1);
     run.learning = run.learning.filter(function (x) { return x !== id; });
     if (core.isLearning(next)) run.learning.push(id); else run.finished++;
@@ -251,17 +282,16 @@
     if (rating === 1) { run.again++; run.combo = 0; } else run.combo++;
     run.best = Math.max(run.best, run.combo);
     run.undo = before;
-    saveState(); saveRun();
+    saveRun();
     cardScreen(false);
   }
   function undo() {
     var u = run.undo;
     if (!u) return;
-    if (u.card) state.c[u.id] = u.card; else delete state.c[u.id];
-    state.d[u.day] = u.log;
+    record('undo', u.event);
     ['queue', 'learning', 'finished', 'answers', 'again', 'combo', 'best'].forEach(function (k) { run[k] = u[k]; });
     run.undo = null;
-    saveState(); saveRun();
+    saveRun();
     cardScreen(false, u.id);
   }
   function cardScreen(flipped, forced) {
@@ -403,10 +433,10 @@
   }
 
   /* ---- quiz: run ---- */
-  function startQuiz(topic, count, timed) { startWith(core.pickQuestions(QUESTIONS, state, topic, count), timed); }
-  function startWith(list, timed) {
+  function startQuiz(topic, count, timed) { startWith(core.pickQuestions(QUESTIONS, state, topic, count), timed, topic); }
+  function startWith(list, timed, topic) {
     run = {
-      kind: 'quiz', timed: timed, at: 0, finished: false, combo: 0,
+      kind: 'quiz', timed: timed, topic: topic, at: 0, finished: false, combo: 0,
       ids: list.map(function (q) { return q.id; }),
       order: list.map(function (q) { return core.shuffle(q.o.map(function (o, i) { return i; })); }),
       picks: list.map(function () { return []; }),
@@ -484,8 +514,8 @@
       var ok = core.isRight(q, picked);
       run.checked[n] = true;
       run.combo = ok ? run.combo + 1 : 0;
-      core.recordAnswer(state, q.id, ok, Date.now());
-      saveState(); saveRun();
+      record('question', q.id, ok ? 1 : 0);
+      saveRun();
       questionScreen();
     }
     function submit() {
@@ -534,12 +564,14 @@
   }
   function move(step) { run.at += step; saveRun(); questionScreen(); }
   function finish() {
-    if (run.timed && !run.finished) {
-      run.ids.forEach(function (id, i) {
-        core.recordAnswer(state, id, core.isRight(questionById[id], run.picks[i]), Date.now());
-      });
-      saveState();
-    }
+    var right = 0;
+    if (run.finished) { resultScreen(); return; }
+    run.ids.forEach(function (id, i) {
+      var ok = core.isRight(questionById[id], run.picks[i]);
+      if (ok) right++;
+      if (run.timed) record('question', id, ok ? 1 : 0); // otherwise each was saved when it was checked
+    });
+    record('quiz', '', right, { all: run.ids.length, timed: run.timed, topic: run.topic });
     run.finished = true;
     saveRun();
     if (resultScreen() >= 0.8) draw.confetti();
@@ -566,7 +598,7 @@
         ]));
       })),
       el('div', { 'class': 'after' }, [
-        wrong.length ? button('Làm lại ' + wrong.length + ' câu sai', 'primary', function () { startWith(wrong, false); }) : null,
+        wrong.length ? button('Làm lại ' + wrong.length + ' câu sai', 'primary', function () { startWith(wrong, false, r.topic); }) : null,
         button('Về trang chính', wrong.length ? '' : 'primary', function () { run = null; saveRun(); goto('home'); })
       ]),
       el('h2', { text: 'Xem lại từng câu' }),
@@ -600,7 +632,7 @@
 
   /* ---- progress ---- */
   function progressHome(message, bad) {
-    var now = Date.now(), t = quizTotals(0), hasCards = state.anki || Object.keys(state.c).length;
+    var now = Date.now(), t = quizTotals(0);
     var file = el('input', { type: 'file', id: 'import-file', 'class': 'small', change: function () {
       var reader = new FileReader();
       if (!file.files[0]) return;
@@ -611,8 +643,7 @@
     var paste = el('textarea', { id: 'import-text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
     var out = el('textarea', { id: 'export-text', readonly: true, hidden: true, 'aria-label': 'Nội dung file tiến độ' });
     var exam = el('input', { type: 'date', id: 'exam-date', value: state.s.exam, change: function () {
-      state.s.exam = core.dayOfDate(exam.value) === null ? '' : exam.value;
-      saveState();
+      record('set', 'exam', 0, core.dayOfDate(exam.value) === null ? null : exam.value);
     } });
     var byTopic = [el('h2', { text: 'Theo chủ đề' }), el('ul', { 'class': 'rows' }, core.TOPICS.map(function (x) { return topicRow(x[0]); }))];
     var importing = [
@@ -621,7 +652,7 @@
         field('Chọn file .json', file, 'import-file'),
         field('Hoặc dán nội dung file', paste, 'import-text'),
         button('Nạp nội dung đã dán', '', function () { importText(paste.value); }),
-        el('p', { 'class': 'soft small after', text: state.anki ? 'Đang dùng tiến độ Anki ngày ' + state.anki.asOf.split('-').reverse().join('/') + '. Nạp thêm file không làm mất phần mới hơn trên máy.' : 'Chưa có tiến độ Anki. Nạp file không làm mất phần đã làm trên máy.' })
+        el('p', { 'class': 'soft small after', text: state.anki ? 'Đang nối tiếp tiến độ Anki ngày ' + state.anki.asOf.split('-').reverse().join('/') + '. Nạp thêm file chỉ thêm phần còn thiếu.' : 'Chưa có tiến độ Anki. Nạp file chỉ thêm vào, không làm mất phần đã học.' })
       ])
     ];
     show([
@@ -633,42 +664,85 @@
         stat(String(core.pickCards(CARDS, state, 0, 'new', now).length), 'chưa học'),
         stat(t.right + '/' + t.all, 'câu đúng')
       ])
-    ].concat(hasCards ? byTopic.concat(importing) : importing.concat(byTopic), [ // first visit: import comes first
+    ].concat(syncPanel(), scores(), byTopic, importing, [
       el('h2', { text: 'Cài đặt' }),
       el('div', { 'class': 'panel' }, [
         field('Ngày thi', exam, 'exam-date'),
-        field('Thẻ mới mỗi ngày', segment('Thẻ mới mỗi ngày', [[0, '0'], [10, '10'], [20, '20'], [30, '30']], state.s.fresh, function (v) { state.s.fresh = v; saveState(); redraw(progressHome); }))
+        field('Thẻ mới mỗi ngày', segment('Thẻ mới mỗi ngày', [[0, '0'], [10, '10'], [20, '20'], [30, '30']], state.s.fresh, function (v) { record('set', 'fresh', v); redraw(progressHome); }))
       ]),
       el('h2', { text: 'Xuất tiến độ' }),
       el('div', { 'class': 'panel' }, [
-        el('p', { 'class': 'soft small', text: 'Tiến độ chỉ nằm trên máy này. Safari có thể xoá nếu 7 ngày không mở trang, nên thỉnh thoảng hãy xuất ra một bản.' }),
+        el('p', { 'class': 'soft small', text: sync.email() ? 'Tiến độ đã có bản đồng bộ. File này là bản giữ thêm.' : 'Khi chưa đăng nhập, tiến độ chỉ nằm trên máy này. Safari có thể xoá nếu 7 ngày không mở trang.' }),
         button('Lưu thành file', '', function () { exportFile(out); }),
         button('Chép nội dung', '', function () { copyText(out); }),
         el('p', { id: 'export-status', 'class': 'small after', role: 'status' }),
         out
       ]),
-      el('p', { 'class': 'soft small', text: 'Nếu muốn thêm trang vào Màn hình chính, hãy thêm trước rồi mới nạp tiến độ trong đó, vì bản ngoài Màn hình chính lưu riêng với Safari.' })
+      el('p', { 'class': 'soft small', text: 'Bản ngoài Màn hình chính lưu riêng với Safari, nên cần đăng nhập thêm một lần ở đó.' })
     ]));
+  }
+  function syncPanel() {
+    var mail, pass, note, go, form;
+    if (sync.email()) {
+      return [el('h2', { text: 'Đồng bộ' }), el('div', { 'class': 'panel' }, [
+        el('p', { text: 'Đang dùng tài khoản ' + sync.email() + '.' }),
+        el('p', { id: 'sync-status', 'class': 'soft small', role: 'status', text: syncText() }),
+        el('div', { 'class': 'pair' }, [
+          button('Đồng bộ ngay', '', function () { sync.sync(); }),
+          button('Đăng xuất', '', function () { sync.signOut(); redraw(progressHome); })
+        ])
+      ])];
+    }
+    mail = el('input', { type: 'email', id: 'sync-email', autocomplete: 'username', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', required: true });
+    pass = el('input', { type: 'password', id: 'sync-password', autocomplete: 'current-password', required: true });
+    note = el('p', { 'class': 'bad small', role: 'alert' });
+    go = el('button', { type: 'submit', 'class': 'btn primary', text: 'Đăng nhập' });
+    form = el('form', { 'class': 'panel' }, [
+      el('p', { 'class': 'soft small', text: 'Dùng email và mật khẩu của Time. Phần đã học trên máy này được gộp vào tài khoản, không mất gì.' }),
+      field('Email', mail, 'sync-email'), field('Mật khẩu Time', pass, 'sync-password'), note, go
+    ]);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      go.disabled = true; go.textContent = 'Đang đăng nhập…'; note.textContent = '';
+      sync.signIn(mail.value.trim(), pass.value, function () {
+        return window.confirm('Máy này đang giữ tiến độ của một tài khoản khác. Thay bằng tiến độ của tài khoản vừa nhập?');
+      }).then(function () { if (tab === 'progress' && !document.body.className) redraw(progressHome); }, function (x) {
+        go.disabled = false; go.textContent = 'Đăng nhập'; note.textContent = x.message;
+      });
+    });
+    return [el('h2', { text: 'Đồng bộ điện thoại và máy tính' }), form];
+  }
+  /* The score of each finished quiz, oldest first. */
+  function scores() {
+    var list = state.quizzes.slice(-10);
+    if (!list.length) return [];
+    return [
+      el('h2', { text: 'Điểm từng lượt tình huống' }),
+      el('div', { 'class': 'bars' }, list.map(function (z) {
+        var d = new Date(z.at), p = percent(z.right, z.all), date = d.getDate() + '/' + (d.getMonth() + 1);
+        return el('div', { 'class': 'bar-col', 'aria-label': date + ': đúng ' + z.right + ' trên ' + z.all }, [
+          el('span', { 'class': 'bar-n', text: p + '%' }), el('span', { 'class': 'bar-v', style: 'height:' + Math.max(3, Math.round(p * 0.7)) + 'px' }),
+          el('span', { 'class': 'bar-d', text: z.right + '/' + z.all }), el('span', { 'class': 'bar-d', text: date })
+        ]);
+      })),
+      state.quizzes.length > 10 ? el('p', { 'class': 'soft small after', text: '10 lượt gần nhất trong ' + state.quizzes.length + ' lượt.' }) : null
+    ];
   }
   function stat(value, label) { return el('div', { 'class': 'stat' }, [el('b', { text: value }), el('span', { text: label })]); }
   function importText(text) {
-    var data;
-    try { data = core.readFile(text, questionById, cardById); } catch (e) { progressHome(e.message, true); return; }
-    core.merge(state, data);
+    var events, n, anki;
+    try { events = core.readFile(text); } catch (e) { progressHome(e.message, true); return; }
+    n = add(events);
+    anki = events.filter(function (e) { return e[2] === 'anki'; })[0];
     if (run && run.kind === 'cards') { run = null; saveRun(); }
-    saveState();
-    var parts = [];
-    if (data.anki) parts.push(Object.keys(data.anki.items).length + ' thẻ từ Anki');
-    if (Object.keys(data.q).length) parts.push(Object.keys(data.q).length + ' câu tình huống');
-    if (Object.keys(data.c).length) parts.push(Object.keys(data.c).length + ' thẻ ôn trên trang');
-    progressHome('Đã nạp ' + parts.join(', ') + '.');
+    progressHome(!n ? 'Máy này đã có đủ nội dung của file.' : anki ? 'Đã nạp tiến độ Anki của ' + Object.keys(anki[5].items).length + ' thẻ.' : 'Đã thêm ' + n + ' mục tiến độ.');
   }
   function exportStatus(text) { document.getElementById('export-status').textContent = text; }
-  function showText(out) { out.value = core.writeFile(state); out.hidden = false; }
+  function showText(out) { out.value = core.writeFile(sync.events()); out.hidden = false; }
   function exportFile(out) {
     var now = new Date(), two = function (n) { return ('0' + n).slice(-2); };
     var name = 'aws-saa-tien-do-' + now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate()) + '.json';
-    var text = core.writeFile(state), link = document.createElement('a');
+    var text = core.writeFile(sync.events()), link = document.createElement('a');
     // Older iOS ignores the download attribute, so give the text to copy instead.
     if (!('download' in link) || !window.Blob || !window.URL) {
       showText(out);
@@ -714,5 +788,9 @@
     b.insertBefore(draw.line(ICON[b.getAttribute('data-tab')]), b.firstChild);
     b.addEventListener('click', function () { goto(b.getAttribute('data-tab')); });
   });
+  window.addEventListener('storage', function (e) { sync.storageChanged(e.key); });
+  window.addEventListener('online', function () { sync.sync(); });
+  document.addEventListener('visibilitychange', function () { sync.sync(); }); // send before leaving, fetch when back
   goto('home');
+  sync.sync();
 })();

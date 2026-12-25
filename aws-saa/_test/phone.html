@@ -13,20 +13,27 @@ iframe{width:390px;height:844px;border:0;border-radius:28px;background:#fff}
 <script src="../cards.js"></script>
 <script>
   // made-up progress: some topics settled, some untouched, a week of study
-  var now = new Date(), DAY = 86400000, two = function (n) { return ('0' + n).slice(-2); };
-  var iso = function (d) { return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); };
+  var now = Date.now(), DAY = 86400000, two = function (n) { return ('0' + n).slice(-2); }, C = window.SAA_CARDS, Q = window.SAA_QUESTIONS;
+  var iso = function (ms) { var d = new Date(ms); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); };
   var level = { 1: 30, 3: 12, 2: 18, 4: 22, 5: 9, 6: 14, 7: 26, 8: 6, 9: 10, 10: 4, 11: 2, 12: 0, 13: 0, 14: 1, 15: 0, 16: 0 };
-  var sample = { v: 2, q: {}, c: {}, d: {}, s: { exam: iso(new Date(now.getTime() + 12 * DAY)), fresh: 20 }, anki: { asOf: iso(now), items: {} } };
-  window.SAA_QUESTIONS.forEach(function (q, i) { if (i % 3 === 0) sample.q[q.id] = [1, i % 2, i % 4 ? 1 : 0, now.getTime()]; });
-  window.SAA_CARDS.forEach(function (c, i) {
+  var items = {}, events = [], count = 0;
+  function put(ms, kind, item, value, data) { events.push(['sample-' + (++count), Math.round(ms), kind, item, value, data || null]); }
+  C.forEach(function (c, i) {
     var ivl = Math.round(level[c.t] * (0.4 + i % 7 / 5));
-    sample.anki.items[c.id] = ivl ? [2, ivl, 2300, i % 4 ? i * 7 % 15 : -(i % 3), i % 9 === 1 ? 3 : i % 2, 6, 3] : [0, 0, 2500, 0, 0, 0, 0];
+    items[c.id] = ivl ? [2, ivl, 2300, i % 4 ? i * 7 % 15 : -(i % 3), i % 9 === 1 ? 3 : i % 2, 6, 9] : [0, 0, 2500, 0, 0, 0, 0];
   });
-  var today = Math.floor((now.getTime() - 4 * 3600000 - now.getTimezoneOffset() * 60000) / DAY);
-  for (var n = 0; n < 5; n++) sample.d[today - n] = n ? [34, 6, 8, 10, 7] : [26, 4, 5, 5, 4];
-  // phone.html?empty shows a first visit
-  if (location.search === '?empty') localStorage.removeItem('aws-saa.progress');
-  else localStorage.setItem('aws-saa.progress', JSON.stringify(sample));
+  put(now - 6 * DAY, 'anki', '', 0, { asOf: iso(now), items: items });
+  put(now - 6 * DAY, 'set', 'exam', 0, iso(now + 12 * DAY));
+  for (var d = 4; d >= 0; d--) {
+    for (var k = 0; k < (d ? 30 : 26); k++) put(now - d * DAY - 3600000 + k * 20000, 'card', C[(d * 31 + k * 5) % 200].id, k % 6 ? 3 : 1);
+    for (k = 0; k < 10; k++) put(now - d * DAY - 1800000 + k * 60000, 'question', Q[(d * 7 + k) % Q.length].id, k < 8 - d ? 1 : 0);
+    put(now - d * DAY - 1100000, 'quiz', '', 8 - d, { all: 10, timed: d === 1, topic: 0 });
+  }
+  var sample = { v: 3, user: null, seq: 0, events: events, unsent: [] };
+  // phone.html?empty shows a first visit, ?synced a signed-in one with a pretend server
+  localStorage.removeItem('aws-saa.session');
+  if (location.search === '?empty') localStorage.removeItem('aws-saa.history');
+  else localStorage.setItem('aws-saa.history', JSON.stringify(sample));
   localStorage.removeItem('aws-saa.run');
   var frame = document.createElement('iframe');
   frame.title = 'Phone';
@@ -35,6 +42,12 @@ iframe{width:390px;height:844px;border:0;border-radius:28px;background:#fff}
     var css = frame.contentDocument.createElement('style');
     css.textContent = 'html{scrollbar-width:none}';
     frame.contentDocument.head.appendChild(css);
+    if (location.search !== '?synced') return;
+    var w = frame.contentWindow;
+    w.fetch = function () { return Promise.resolve({ ok: true, status: 200, text: function () { return Promise.resolve('[]'); } }); };
+    localStorage.setItem('aws-saa.session', JSON.stringify({ access: 'x', refresh: 'x', until: now + DAY, user: 'sample', email: 'ban@example.com' }));
+    w.dispatchEvent(new StorageEvent('storage', { key: 'aws-saa.session' }));
+    w.dispatchEvent(new Event('online'));
   };
   document.body.appendChild(frame);
 </script>
