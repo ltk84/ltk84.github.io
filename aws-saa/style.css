@@ -12,7 +12,7 @@
     --blue:#1D37B4; --page:#0C1230; --tint:#18204A; --ink:#EEF1FF; --soft:#A9B3DB; --line:#2C3769;
     --act:#6F8CFF; --act-deep:#435EC9; --act-ink:#0B1130;
     --ok:#6EE0A8; --ok-soft:#123B34; --ok-deep:#2B7A58; --bad:#FF9AA5; --bad-soft:#48203A; --bad-deep:#A34556;
-    --hard:#FFB777; --hard-soft:#43301F; --hard-deep:#8C6134; --easy-soft:#223272; --easy-deep:#4B62BF;
+    --hard:#FFB777; --hard-soft:#43301F; --hard-deep:#8C6134; --easy-soft:#1A2658; --easy-deep:#4B62BF;
   }
 }
 *{box-sizing:border-box}
