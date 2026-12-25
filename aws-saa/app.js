@@ -132,6 +132,36 @@
     ({ home: homeScreen, quiz: quizHome, cards: cardsHome, progress: progressHome })[name]();
   }
 
+  /* ---- the open round ---- */
+  /* A card round or quiz that was left half way, or null. */
+  function openRound() {
+    if (!run) return null;
+    if (run.kind === 'quiz') return run.finished ? null : run;
+    core.fitRound(run, state, Date.now());
+    if (run.queue.length + run.learning.length) return run;
+    run = null; saveRun(); // the rest was done on the other device, or no longer fits the daily limit
+    return null;
+  }
+  /* How many cards of a round are new, being learned and up for review. */
+  function kindsLeft() {
+    var n = [0, 0, 0];
+    run.queue.concat(run.learning).forEach(function (id) {
+      var c = core.getCard(state, id);
+      n[c.type === core.NEW ? 0 : core.isLearning(c) ? 1 : 2]++;
+    });
+    return n;
+  }
+  function openText(r) {
+    if (r.kind === 'quiz') return 'Lượt tình huống đang ở câu ' + (r.at + 1) + ' trên ' + r.ids.length;
+    return 'Lượt thẻ đang dở, còn ' + (r.queue.length + r.learning.length) + ' thẻ';
+  }
+  /* Said next to every button that would take the open round's place. */
+  function replaceNote() {
+    var r = openRound();
+    return r ? el('p', { 'class': 'soft small after', text: openText(r) + ', sẽ đóng lại khi bắt đầu lượt mới. ' +
+      (r.timed ? 'Bài tính giờ chưa nộp thì các câu đã chọn không được lưu.' : 'Phần đã trả lời vẫn được lưu.') }) : null;
+  }
+
   /* ---- today ---- */
   function homeScreen() {
     var now = Date.now(), today = core.dayOf(now), log = core.peekLog(state, today), fire = core.streak(state, today);
@@ -141,7 +171,7 @@
     var title = left === null || left < 0 ? 'Học gì hôm nay?' : left === 0 ? 'Hôm nay thi, chúc bạn đỗ!' : left + ' ngày nữa thi';
     var plots = core.TOPICS.map(function (t) { return { topic: t[0], kind: t[3], value: core.solidity(CARDS, state, t[0]) }; });
     var whole = Math.round(core.solidity(CARDS, state, 0) * 100);
-    var goal = 2 * ROUND;
+    var goal = 2 * ROUND, open = openRound(), ready = core.roundCount(CARDS, state, 0, 'today', now);
     show([
       el('section', { 'class': 'hero' }, [
         el('div', { 'class': 'hero-top' }, [
@@ -150,9 +180,9 @@
         ]),
         el('p', { text: 'Vững ' + whole + '%. Khối càng cao, nhớ càng chắc.' }),
         draw.city(plots, topicScreen),
-        run && run.kind === 'cards'
-          ? button('Ôn tiếp, còn ' + (run.queue.length + run.learning.length) + ' thẻ', 'sun', resume)
-          : button(due + fresh ? 'Ôn ' + Math.min(ROUND, due + fresh) + ' thẻ' : 'Hết thẻ hôm nay', 'sun', function () { startRound(0, 'today'); }, !(due + fresh)),
+        open && open.kind === 'cards'
+          ? button('Ôn tiếp, còn ' + (open.queue.length + open.learning.length) + ' thẻ', 'sun', resume)
+          : button(ready ? 'Ôn ' + Math.min(ROUND, ready) + ' thẻ' : 'Hết thẻ hôm nay', 'sun', function () { startRound(0, 'today'); }, !ready),
         el('p', { 'class': 'hero-note', text: due + ' thẻ tới hạn, ' + fresh + ' thẻ mới cho hôm nay' }),
         sync.email() ? el('p', { id: 'sync-status', 'class': 'hero-sync', text: syncText() }) : null
       ]),
@@ -165,7 +195,7 @@
           draw.ring(log[0] / goal, '', log[0] + ' trên ' + goal + ' thẻ'),
           el('div', { 'class': 'goal-text' }, [el('b', { text: log[0] + '/' + goal }), el('span', { text: 'lượt thẻ hôm nay' })])
         ]),
-        el('button', { type: 'button', 'class': 'side', click: function () { startQuiz(0, 10, false); } }, [
+        el('button', { type: 'button', 'class': 'side', click: function () { if (openRound()) goto('quiz'); else startQuiz(0, 10, false); } }, [
           el('b', { text: '10 câu tình huống' }),
           el('span', { text: log[3] ? 'Hôm nay đúng ' + log[4] + '/' + log[3] : 'Luyện đọc đề kiểu SAA-C03' })
         ])
@@ -206,55 +236,55 @@
   function topicScreen(id) {
     var now = Date.now(), t = topicById[id], n = quizTotals(id);
     function count(f) { return core.pickCards(CARDS, state, id, f, now).length; }
-    var ready = Math.min(ROUND, count('due') + Math.min(core.freshLeft(state, now), count('new')));
+    var ready = Math.min(ROUND, core.roundCount(CARDS, state, id, 'today', now)), known = core.roundCount(CARDS, state, id, 'all', now);
     show([
-      el('div', { 'class': 'top' }, [iconButton('close', 'Đóng', function () { goto(tab); })]),
+      el('div', { 'class': 'head' }, el('div', { 'class': 'top' }, iconButton('close', 'Đóng', function () { goto(tab); }))),
       el('div', { 'class': 'topic-head' }, [draw.glyph(t[3], 'huge'), el('div', {}, [el('h1', { text: t[1] }), el('p', { 'class': 'soft', text: t[2] })])]),
       el('div', { 'class': 'stats' }, [
         stat(Math.round(core.solidity(CARDS, state, id) * 100) + '%', 'độ vững'),
         stat(String(count('due')), 'tới hạn'), stat(String(count('new')), 'chưa học'), stat(String(count('often')), 'hay sai')
       ]),
       ready ? button('Ôn ' + ready + ' thẻ', 'primary', function () { startRound(id, 'today'); })
-        : button('Xem lại cả chủ đề', 'primary', function () { startRound(id, 'all'); }),
+        : button(known ? 'Ôn trước hạn ' + Math.min(ROUND, known) + ' thẻ' : 'Chưa có thẻ nào tới hạn', 'primary', function () { startRound(id, 'all'); }, !known),
       n.all ? button('Làm ' + n.all + ' câu tình huống, đã đúng ' + n.right, '', function () { startQuiz(id, 0, false); })
-        : el('p', { 'class': 'soft small', style: 'margin-top:14px', text: 'Chủ đề này chưa có câu tình huống.' })
+        : el('p', { 'class': 'soft small', style: 'margin-top:14px', text: 'Chủ đề này chưa có câu tình huống.' }),
+      replaceNote()
     ], 'running');
   }
 
   /* ---- cards ---- */
+  var FILTERS = [
+    ['today', 'Theo lịch', 'Tới hạn, thêm thẻ mới trong giới hạn ngày', 'loop'], ['new', 'Chưa học', 'Chỉ thẻ mới, học vượt giới hạn ngày', 'bolt'],
+    ['often', 'Hay sai', 'Đã quên từ 3 lần trở lên', 'shield'], ['all', 'Tất cả', 'Ôn trước hạn, thẻ mới vẫn theo giới hạn', 'box']
+  ];
   function cardsHome() {
-    var now = Date.now();
-    function count(f) {
-      if (f !== 'today') return core.pickCards(CARDS, state, setup.cardTopic, f, now).length;
-      return core.pickCards(CARDS, state, setup.cardTopic, 'due', now).length +
-        Math.min(core.freshLeft(state, now), core.pickCards(CARDS, state, setup.cardTopic, 'new', now).length);
-    }
-    var filters = [
-      ['today', 'Theo lịch', 'Tới hạn và thẻ mới, như Anki', 'loop'], ['new', 'Chưa học', 'Học trước thẻ mới, không tính giới hạn ngày', 'bolt'],
-      ['often', 'Hay sai', 'Đã quên từ 3 lần trở lên', 'shield'], ['all', 'Tất cả', 'Ôn trước hạn cũng được', 'box']
-    ];
-    var chosen = Math.min(ROUND, count(setup.filter));
+    var now = Date.now(), open = openRound(), n, chosen;
+    function count(f) { return core.roundCount(CARDS, state, setup.cardTopic, f, now); }
+    if (open && open.kind === 'cards') n = kindsLeft();
+    chosen = Math.min(ROUND, count(setup.filter));
     show([
       el('h1', { text: 'Thẻ ghi nhớ' }),
-      run && run.kind === 'cards' ? el('div', { 'class': 'panel tip' }, [
-        el('p', { text: 'Đang ôn dở, còn ' + (run.queue.length + run.learning.length) + ' thẻ.' }), button('Ôn tiếp', 'primary', resume)
+      n ? el('div', { 'class': 'panel tip' }, [
+        el('b', { text: 'Lượt đang dở' }),
+        el('p', { text: (open.topic ? topicById[open.topic][1] : 'Tất cả chủ đề') + ', ' + FILTERS.filter(function (f) { return f[0] === open.filter; })[0][1].toLowerCase() + '. Còn ' + n[0] + ' mới, ' + n[1] + ' đang học, ' + n[2] + ' ôn lại.' }),
+        button('Ôn tiếp ' + (n[0] + n[1] + n[2]) + ' thẻ', 'primary', resume)
       ]) : null,
+      n ? el('h2', { text: 'Bắt đầu lượt khác' }) : null,
       field('Chủ đề', topicSelect('card-topic', setup.cardTopic, function (v) { setup.cardTopic = v; redraw(cardsHome); }), 'card-topic'),
-      el('ul', { 'class': 'rows pick' }, filters.map(function (f) {
+      el('ul', { 'class': 'rows pick' }, FILTERS.map(function (f) {
         return el('li', {}, el('button', { type: 'button', 'class': 'row', 'aria-pressed': String(setup.filter === f[0]), click: function () { setup.filter = f[0]; redraw(cardsHome); } }, [
           draw.glyph(f[3]),
           el('span', { 'class': 'grow' }, [el('span', { 'class': 'name', text: f[1] }), el('span', { 'class': 'sub', text: f[2] })]),
           el('b', { 'class': 'num strong', text: String(count(f[0])) })
         ]));
       })),
-      button(chosen ? 'Ôn ' + chosen + ' thẻ' : 'Không có thẻ nào', 'primary', function () { startRound(setup.cardTopic, setup.filter); }, !chosen),
-      el('p', { 'class': 'soft small after', text: 'Mỗi lượt tối đa ' + ROUND + ' thẻ. Lịch ở đây không đồng bộ ngược về Anki, nên hãy chọn một nơi để ôn.' })
+      button(chosen ? (n ? 'Bắt đầu lượt mới, ' : 'Ôn ') + chosen + ' thẻ' : 'Không có thẻ nào', n ? '' : 'primary', function () { startRound(setup.cardTopic, setup.filter); }, !chosen),
+      replaceNote(),
+      el('p', { 'class': 'soft small after', text: 'Mỗi lượt tối đa ' + ROUND + ' thẻ. Hôm nay còn ' + core.freshLeft(state, now) + ' thẻ mới trong giới hạn ' + state.s.fresh + ' thẻ mỗi ngày, đổi ở tab Tiến độ. Lịch ở đây không đồng bộ ngược về Anki, nên hãy chọn một nơi để ôn.' })
     ]);
   }
   function startRound(topic, filter) {
-    var now = Date.now(), list = filter === 'today'
-      ? core.todayRound(CARDS, state, topic, ROUND, now)
-      : core.shuffle(core.pickCards(CARDS, state, topic, filter, now)).slice(0, ROUND);
+    var list = core.makeRound(CARDS, state, topic, filter, ROUND, Date.now());
     run = {
       kind: 'cards', topic: topic, filter: filter, queue: list.map(function (c) { return c.id; }), learning: [],
       size: list.length, finished: 0, answers: 0, again: 0, combo: 0, best: 0, undo: null
@@ -295,14 +325,11 @@
     cardScreen(false, u.id);
   }
   function cardScreen(flipped, forced) {
-    var now = Date.now(), id = forced || core.nextInRound(run, state, now);
+    var now = Date.now(), id;
+    core.fitRound(run, state, now, forced);
+    id = forced || core.nextInRound(run, state, now);
     if (!id) { roundDone(); return; }
-    var c = cardById[id], t = topicById[c.t], card = core.getCard(state, id), labels = core.previews(card, now);
-    var kinds = [0, 0, 0];
-    run.queue.concat(run.learning).forEach(function (x) {
-      var y = core.getCard(state, x);
-      kinds[y.type === core.NEW ? 0 : core.isLearning(y) ? 1 : 2]++;
-    });
+    var c = cardById[id], t = topicById[c.t], card = core.getCard(state, id), labels = core.previews(card, now), kinds = kindsLeft();
     var face = el('div', { 'class': 'card' + (flipped ? ' flipped' : ''), lang: 'en' }, [
       el('div', { 'class': 'card-top', style: 'background-color:' + draw.KINDS[t[3]][0], lang: 'vi' }, [
         draw.line(draw.KINDS[t[3]][1]), el('span', { text: t[1] }), c.x ? el('b', { text: 'Bẫy hay gặp' }) : null
@@ -319,15 +346,14 @@
     }
     var names = ['Again', 'Hard', 'Good', 'Easy'];
     show([
-      el('div', { 'class': 'top' }, [
+      el('div', { 'class': 'head' }, [el('div', { 'class': 'top' }, [
         iconButton('close', 'Thoát', function () { goto(tab); }),
         el('div', { 'class': 'grow' }, meter(run.finished / run.size)),
         run.undo ? iconButton('undo', 'Hoàn tác lần chấm trước', undo) : el('span', { 'class': 'icon' })
-      ]),
-      el('div', { 'class': 'counts' }, [
+      ]), el('div', { 'class': 'counts' }, [
         el('span', { 'class': 'c-new', text: kinds[0] + ' mới' }), el('span', { 'class': 'c-learn', text: kinds[1] + ' đang học' }), el('span', { 'class': 'c-review', text: kinds[2] + ' ôn lại' }),
         run.combo >= 3 ? el('span', { 'class': 'combo', role: 'status', text: run.combo + ' thẻ liền!' }) : null
-      ]),
+      ])]),
       face,
       el('div', { 'class': 'sticky' }, flipped
         ? el('div', { 'class': 'rates' }, names.map(function (n, i) {
@@ -382,8 +408,8 @@
     node.addEventListener('touchcancel', function () { x0 = null; node.style.transform = ''; });
   }
   function roundDone() {
-    var r = run, good = r.answers - r.again, now = Date.now();
-    var more = Math.min(ROUND, core.pickCards(CARDS, state, 0, 'due', now).length + Math.min(core.freshLeft(state, now), core.pickCards(CARDS, state, 0, 'new', now).length));
+    var r = run, good = r.answers - r.again;
+    var more = Math.min(ROUND, core.roundCount(CARDS, state, 0, 'today', Date.now()));
     run = null; saveRun();
     show([
       el('div', { 'class': 'done' }, [
@@ -409,18 +435,19 @@
     return t;
   }
   function quizHome() {
-    var pool = quizTotals(setup.topic).all;
+    var pool = quizTotals(setup.topic).all, open = openRound();
     show([
       el('h1', { text: 'Câu tình huống' }),
       el('p', { 'class': 'soft', text: 'Viết theo kiểu SAA-C03. Câu chưa làm ra trước, rồi tới câu từng sai.' }),
-      run && run.kind === 'quiz' && !run.finished ? el('div', { 'class': 'panel tip' }, [
-        el('p', { text: 'Đang làm dở, tới câu ' + (run.at + 1) + ' trên ' + run.ids.length + '.' }), button('Làm tiếp', 'primary', resume)
+      open && open.kind === 'quiz' ? el('div', { 'class': 'panel tip' }, [
+        el('p', { text: openText(open) + '.' }), button('Làm tiếp', 'primary', resume)
       ]) : null,
       field('Chủ đề', topicSelect('quiz-topic', setup.topic, function (v) { setup.topic = v; redraw(quizHome); }), 'quiz-topic'),
       field('Số câu', segment('Số câu', [[5, '5'], [10, '10'], [20, '20'], [0, 'Hết (' + pool + ')']], setup.count, function (v) { setup.count = v; redraw(quizHome); })),
       field('Cách làm', segment('Cách làm', [[false, 'Từng câu'], [true, 'Tính giờ']], setup.timed, function (v) { setup.timed = v; redraw(quizHome); })),
       el('p', { 'class': 'soft small', text: setup.timed ? '2 phút mỗi câu, giống tốc độ thi thật. Giải thích hiện sau khi nộp bài.' : 'Trả lời xong là thấy hình đường đi của đáp án và vì sao từng lựa chọn đúng hoặc sai.' }),
-      button('Bắt đầu', 'primary', function () { startQuiz(setup.topic, setup.count, setup.timed); }),
+      button(open ? 'Bắt đầu lượt mới' : 'Bắt đầu', open && open.kind === 'quiz' ? '' : 'primary', function () { startQuiz(setup.topic, setup.count, setup.timed); }),
+      replaceNote(),
       el('h2', { text: 'Theo chủ đề' }),
       el('ul', { 'class': 'rows' }, core.TOPICS.filter(function (t) { return hasQuestions(t[0]); }).map(function (t) {
         var n = quizTotals(t[0]);
@@ -527,11 +554,11 @@
 
     var right = revealed && core.isRight(q, picked);
     show([
-      el('div', { 'class': 'top' }, [
+      el('div', { 'class': 'head' }, el('div', { 'class': 'top' }, [
         iconButton('close', 'Thoát', function () { goto(tab); }),
         el('div', { 'class': 'grow' }, meter((n + (revealed ? 1 : 0)) / run.ids.length)),
         run.timed ? timer : el('span', { 'class': 'timer', text: (n + 1) + '/' + run.ids.length })
-      ]),
+      ])),
       el('p', { 'class': 'question', lang: 'en', html: askHtml(q) }),
       need > 1 && !revealed ? el('p', { 'class': 'soft small', text: 'Chọn ' + need + ' đáp án.' }) : null,
       revealed ? el('p', { 'class': 'verdict ' + (right ? 'ok' : 'bad'), role: 'status', text: right ? (run.combo >= 3 ? run.combo + ' câu đúng liền!' : 'Đúng rồi!') : 'Chưa đúng' }) : null,
@@ -618,10 +645,10 @@
     var q = questionById[from.ids[i]], more = i + 1 < from.ids.length;
     function next() { if (more) reviewScreen(from, i + 1); else resultScreen(); }
     show([
-      el('div', { 'class': 'top' }, [
+      el('div', { 'class': 'head' }, el('div', { 'class': 'top' }, [
         iconButton('close', 'Về kết quả', resultScreen), el('div', { 'class': 'grow' }, meter((i + 1) / from.ids.length)),
         el('span', { 'class': 'timer', text: (i + 1) + '/' + from.ids.length })
-      ]),
+      ])),
       el('p', { 'class': 'question', lang: 'en', html: askHtml(q) }),
       explained(q),
       el('div', {}, from.order[i].map(function (k, x) { return optionNode(q, k, 'ABCDE'.charAt(x), from.picks[i], true); })),
@@ -669,7 +696,8 @@
       el('h2', { text: 'Cài đặt' }),
       el('div', { 'class': 'panel' }, [
         field('Ngày thi', exam, 'exam-date'),
-        field('Thẻ mới mỗi ngày', segment('Thẻ mới mỗi ngày', [[0, '0'], [10, '10'], [20, '20'], [30, '30']], state.s.fresh, function (v) { record('set', 'fresh', v); redraw(progressHome); }))
+        field('Thẻ mới mỗi ngày', segment('Thẻ mới mỗi ngày', [[0, '0'], [10, '10'], [20, '20'], [30, '30']], state.s.fresh, function (v) { record('set', 'fresh', v); redraw(progressHome); })),
+        el('p', { 'class': 'soft small after', text: 'Áp dụng ngay: giảm số này thì lượt đang dở cũng bỏ bớt thẻ mới. Riêng mục Chưa học trong tab Thẻ không tính giới hạn.' })
       ]),
       el('h2', { text: 'Xuất tiến độ' }),
       el('div', { 'class': 'panel' }, [
