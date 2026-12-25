@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- Shows the page at iPhone size with made-up progress, for screenshots.
+     Not published: GitHub Pages skips folders that start with an underscore. -->
+<html lang="vi">
+<meta charset="UTF-8">
+<title>Ôn AWS SAA, phone preview</title>
+<style>
+body{margin:0;background:#C9CDD2;display:flex;align-items:center;justify-content:center;height:100vh}
+iframe{width:390px;height:844px;border:0;border-radius:28px;background:#fff}
+</style>
+<body>
+<script src="../questions.js"></script>
+<script src="../cards.js"></script>
+<script>
+  var day = new Date(), sample = { v: 1, q: {}, c: {}, anki: { asOf: '', items: {} } };
+  sample.anki.asOf = day.getFullYear() + '-' + ('0' + (day.getMonth() + 1)).slice(-2) + '-' + ('0' + day.getDate()).slice(-2);
+  window.SAA_QUESTIONS.forEach(function (q, i) { if (i % 3 === 0) sample.q[q.id] = [1, i % 2, i % 4 ? 1 : 0, day.getTime()]; });
+  window.SAA_CARDS.forEach(function (c, i) { sample.anki.items[c.id] = [i % 2, i % 5 - 2, i % 7 === 1 ? 3 : 0]; });
+  localStorage.setItem('aws-saa.progress', JSON.stringify(sample));
+  localStorage.removeItem('aws-saa.run');
+  var frame = document.createElement('iframe');
+  frame.title = 'Phone';
+  frame.src = '../index.html';
+  document.body.appendChild(frame);
+</script>
+</body>
+</html>
