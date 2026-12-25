@@ -48,7 +48,7 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible
 select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
 textarea{min-height:84px;font-size:16px}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper)}
-.seg button{flex:1 1 0;min-height:46px;border:0;border-left:1px solid var(--line);background:none;padding:6px 4px}
+.seg button{flex:1 1 0;min-height:46px;border:0;border-left:1px solid var(--line);background:none;padding:6px 2px;font-size:15px;white-space:nowrap}
 .seg button:first-child{border-left:0}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
 
