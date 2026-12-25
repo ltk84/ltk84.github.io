@@ -25,15 +25,15 @@
   /* First match wins, so the more specific names come first. */
   var NAMES = [
     [/kinesis|firehose|athena|glue|redshift|spectrum|catalog|parquet|csv|textract|comprehend|consumer|shard|emr|quicksight|opensearch|clickstream|lake|flink|msk|rekognition|sagemaker|template tin/i, 'data'],
-    [/scp|iam\b|boundary|role|quyền|identity|idp|organi[sz]ation|principal|org\b|account|khoá|key\b|ký/i, 'key'],
-    [/kms|waf|shield|guardduty|inspector|macie|nacl|security group|acl|chặn|sse|hsm|lock|directory|cognito|tấn công/i, 'shield'],
-    [/cloudwatch|cloudtrail|config\b|x-ray|budget|alarm|health check|detailed|trail|session manager|ssm|management|trusted|optimizer|cost|chi phí|digest|insights/i, 'ops'],
+    [/secrets manager|scp|iam\b|boundary|role|quyền|identity|idp|organi[sz]ation|principal|org\b|account|khoá|key\b|ký/i, 'key'],
+    [/kms|waf|shield|guardduty|inspector|macie|nacl|security group|security hub|chặn|sse|hsm|object lock|directory|cognito|tấn công/i, 'shield'],
+    [/cloudwatch|cloudtrail|config\b|x-ray|budget|alarm|health check|detailed|trail|session manager|systems manager|parameter store|ssm|management|trusted|optimizer|cost|chi phí|digest|insights/i, 'ops'],
     [/sqs|sns|eventbridge|hàng đợi|queue|step functions|appflow|email|appsync|amazon mq|tin \//i, 'queue'],
     [/datasync|dms|mgn|sct|snowball|transfer family|migration/i, 'move'],
     [/dynamodb|aurora|rds|oracle|replica|multi-az|database|elasticache|dax|redis|memcached|neptune|documentdb/i, 'database'],
     [/s3|ebs|efs|fsx|glacier|snapshot|bucket|object|file gateway|storage|nfs|volume|standard|intelligent|instance store/i, 'storage'],
     [/nlb|alb|elb|vpc|cloudfront|accelerator|nat gateway|gateway|endpoint|vpn|direct connect|subnet|internet|route|peering|privatelink|load balancer|dns/i, 'network'],
-    [/lambda|fargate|ecs|eks|container|ecr/i, 'box'],
+    [/lambda|fargate|ecs|eks|container|\becr\b/i, 'box'],
     [/cloudformation|stack|beanstalk|template|bản mới|immutable|rolling|all at once/i, 'build'],
     [/ec2|asg|auto scaling|instance|máy|spot|savings|reserved|host|hpc|worker|web tier|rack|placement|cluster|partition|spread|dedicated|on-demand|scheduled|hdd|graviton/i, 'compute'],
     [/người|admin|developer|client|đối tác|laptop|vendor|app |ứng dụng|request|iot/i, 'person']
@@ -41,6 +41,14 @@
   function kindOf(text) {
     for (var i = 0; i < NAMES.length; i++) if (NAMES[i][0].test(text)) return NAMES[i][1];
     return 'cloud';
+  }
+
+  /* Services a text talks about, at most three, to draw beside it. */
+  var SERVICES = /CloudWatch|CloudTrail|EventBridge|CloudFront|CloudFormation|Global Accelerator|Transit Gateway|NAT Gateway|Internet Gateway|Direct Connect|Site-to-Site VPN|PrivateLink|Route 53|API Gateway|Step Functions|Auto Scaling|Elastic Beanstalk|Storage Gateway|Secrets Manager|Parameter Store|Systems Manager|Security Hub|GuardDuty|Inspector|Macie|Shield|Cognito|IAM|KMS|WAF|SCP|S3|EBS|EFS|FSx|EC2|Lambda|Fargate|ECS|EKS|RDS|Aurora|DynamoDB|DAX|ElastiCache|Redis|Redshift|Kinesis|Firehose|Athena|Glue|EMR|QuickSight|OpenSearch|SQS|SNS|Amazon MQ|DataSync|Snowball|DMS|ALB|NLB|VPC/g;
+  function services(html) {
+    var out = [];
+    (html.replace(/<[^>]+>/g, ' ').match(SERVICES) || []).forEach(function (n) { if (out.indexOf(n) < 0) out.push(n); });
+    return out.slice(0, 3);
   }
 
   var NS = 'http://www.w3.org/2000/svg';
@@ -73,7 +81,8 @@
   function city(plots, open) {
     var hw = 42, hh = 21, a = hw * 0.84, b = hh * 0.84, cx = 180, top = 74;
     var s = svg('svg', { viewBox: '0 0 360 244', 'class': 'city', role: 'img', 'aria-label': 'Bản vẽ 16 chủ đề: khối càng cao thì chủ đề càng vững' });
-    var order = plots.map(function (p, i) { return { p: p, r: Math.floor(i / 4), c: i % 4 }; });
+    // the list starts with the topics to learn first, so they stand in front
+    var order = plots.slice().reverse().map(function (p, i) { return { p: p, r: Math.floor(i / 4), c: i % 4 }; });
     order.sort(function (m, n) { return (m.r + m.c) - (n.r + n.c); });
     order.forEach(function (o, i) {
       var x = cx + (o.c - o.r) * hw, y = top + (o.r + o.c) * hh, v = o.p.value, h = v ? 5 + 50 * v : 0;
@@ -139,5 +148,5 @@
     setTimeout(function () { document.body.removeChild(box); }, 3200);
   }
 
-  window.SAA_VISUALS = { KINDS: KINDS, kindOf: kindOf, glyph: glyph, line: line, city: city, path: path, ring: ring, confetti: confetti };
+  window.SAA_VISUALS = { KINDS: KINDS, kindOf: kindOf, services: services, glyph: glyph, line: line, city: city, path: path, ring: ring, confetti: confetti };
 })();

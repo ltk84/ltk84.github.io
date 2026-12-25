@@ -138,7 +138,7 @@
     var due = core.pickCards(CARDS, state, 0, 'due', now).length;
     var fresh = Math.min(core.freshLeft(state, now), core.pickCards(CARDS, state, 0, 'new', now).length);
     var examDay = core.dayOfDate(state.s.exam), left = examDay === null ? null : examDay - today;
-    var title = left === null || left < 0 ? 'Học gì hôm nay?' : left === 0 ? 'Hôm nay thi, chúc bạn đỗ!' : 'Còn ' + left + ' ngày nữa thi';
+    var title = left === null || left < 0 ? 'Học gì hôm nay?' : left === 0 ? 'Hôm nay thi, chúc bạn đỗ!' : left + ' ngày nữa thi';
     var plots = core.TOPICS.map(function (t) { return { topic: t[0], kind: t[3], value: core.solidity(CARDS, state, t[0]) }; });
     var whole = Math.round(core.solidity(CARDS, state, 0) * 100);
     var goal = 2 * ROUND;
@@ -148,7 +148,7 @@
           el('h1', { text: title }),
           fire ? el('span', { 'class': 'fire', 'aria-label': 'Học ' + fire + ' ngày liên tiếp' }, [draw.line(ICON.flame), String(fire)]) : null
         ]),
-        el('p', { text: 'Đã vững ' + whole + '%. Khối càng cao, chủ đề càng vững.' }),
+        el('p', { text: 'Vững ' + whole + '%. Khối càng cao, nhớ càng chắc.' }),
         draw.city(plots, topicScreen),
         run && run.kind === 'cards'
           ? button('Ôn tiếp, còn ' + (run.queue.length + run.learning.length) + ' thẻ', 'sun', resume)
@@ -345,8 +345,9 @@
     else swipe(face, function (right) { rate(id, right ? 3 : 1); });
   }
   function backOf(c) {
-    var b = core.parseBack(c.b);
+    var b = core.parseBack(c.b), names = b.head || b.compare ? [] : draw.services(c.b);
     return el('div', { 'class': 'back' }, [
+      names.length ? el('div', { 'class': 'named', 'aria-hidden': 'true' }, names.map(function (n) { return el('span', {}, [draw.glyph(draw.kindOf(n), 'small'), n]); })) : null,
       b.head ? el('div', { 'class': 'answer' }, [draw.glyph(draw.kindOf(b.head)), el('b', { html: b.head })]) : null,
       b.compare ? el('div', { 'class': 'versus' }, b.points.map(function (p) {
         return p.term
@@ -452,7 +453,7 @@
   }
   function optionNode(q, i, letter, picked, revealed, click) {
     var o = q.o[i], on = picked.indexOf(i) >= 0, many = core.rightCount(q) > 1;
-    var cls = 'opt' + (revealed ? ' done' : ''), label = '', mark = letter;
+    var cls = 'opt' + (revealed ? ' shown' : ''), label = '', mark = letter;
     if (revealed && o[0]) { cls += ' right'; mark = '✓'; label = on ? 'Đúng, bạn đã chọn' : 'Đáp án đúng, bạn chưa chọn'; }
     else if (revealed && on) { cls += ' wrong'; mark = '✕'; label = 'Bạn đã chọn, chưa đúng'; }
     return el(revealed ? 'div' : 'button', revealed ? { 'class': cls } : {
@@ -468,7 +469,7 @@
   }
   function explained(q) {
     return el('div', { 'class': 'picture' }, [
-      el('p', { 'class': 'picture-title', text: topicById[q.t][1] + ', ' + core.DOMAINS[q.d].toLowerCase() }), draw.path(q.v)
+      el('p', { 'class': 'picture-title', text: 'Đường đi của đáp án (' + topicById[q.t][1] + ', ' + core.DOMAINS[q.d].toLowerCase() + ')' }), draw.path(q.v)
     ]);
   }
   function sourceLink(q) {
@@ -533,7 +534,7 @@
       ]),
       el('p', { 'class': 'question', lang: 'en', html: askHtml(q) }),
       need > 1 && !revealed ? el('p', { 'class': 'soft small', text: 'Chọn ' + need + ' đáp án.' }) : null,
-      revealed ? el('p', { 'class': 'verdict ' + (right ? 'ok' : 'bad'), role: 'status', text: right ? (run.combo >= 3 ? run.combo + ' câu đúng liền!' : 'Đúng rồi!') : 'Chưa đúng, xem đường đi của đáp án:' }) : null,
+      revealed ? el('p', { 'class': 'verdict ' + (right ? 'ok' : 'bad'), role: 'status', text: right ? (run.combo >= 3 ? run.combo + ' câu đúng liền!' : 'Đúng rồi!') : 'Chưa đúng' }) : null,
       revealed ? explained(q) : null,
       options,
       revealed ? sourceLink(q) : null,
