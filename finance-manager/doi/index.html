@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1c3fc4">
+<title>Trạng thái đội</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Crect width='60' height='60' rx='14' fill='%231c3fc4'/%3E%3Cpath d='M12 20h36v24H12z' fill='%23ffd9cc'/%3E%3Cpath d='M12 20l18 13 18-13z' fill='%23ff8f6b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<!-- Same page as the "Trạng thái đội" artifact, for phones too old to open it.
+     Served as is: keep CSS and JS within what iOS 13 understands (README, "Team status page"). -->
+<style>
+:root{color-scheme:light dark;--bg:#eceffc;--card:#fff;--ink:#111a3d;--soft:#4a5378;--line:#d5daee;--tint:#e4e9fb;--cobalt:#1c3fc4;--bar:#1c3fc4;--hot:#ff6a3a;--hotink:#b93a0f}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1230;--card:#151d47;--ink:#eef1ff;--soft:#b3bbe0;--line:#2b3568;--tint:#222c60;--cobalt:#16309c;--bar:#8ea4ff;--hotink:#ff9a78}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,-apple-system,sans-serif;overflow-x:hidden}
+.in{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+h1{font-size:30px;font-size:clamp(28px,4.4vw,44px);line-height:1.1;margin:0;font-weight:700}
+h2{font-size:24px;font-size:clamp(23px,2.8vw,32px);line-height:1.15;margin:0 0 6px;font-weight:700}
+h3{font-size:17px;line-height:1.3;margin:0;font-weight:600}
+p{margin:0 0 10px;max-width:66ch}.s{font-size:14px;color:var(--soft)}
+button{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;border-radius:22px;border:1.5px solid #ffffff80;background:none;color:#fff;padding:8px 18px;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}a{color:inherit}
+.top{background:var(--cobalt);color:#fff;padding:28px 0 32px}.top .s{color:#dfe5ff}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}.hd>*{margin:6px 0}
+/* margins, not flex gap: Safari only got that in 14.1 */
+.need{display:flex;flex-wrap:wrap;margin:9px -5px 21px}
+.need span{background:var(--hot);color:#111a3d;font-weight:600;border-radius:18px;padding:9px 16px;margin:5px}.need .ok{background:#fff}
+.need .wait{background:#ffffff22;color:#fff}
+/* team tree */
+.tree{display:grid;justify-items:center}
+.p{display:grid;justify-items:center;text-align:center;text-decoration:none;color:#fff;gap:2px}
+.p svg{width:84px;height:84px;display:block}.p strong{font-size:19px;line-height:1.2}.p span{font-size:14px;color:#dfe5ff;line-height:1.35}
+.p b{font-size:14px;font-weight:600;background:#ffffff1f;border-radius:14px;padding:4px 12px;margin-top:6px;line-height:1.35}
+.wires{width:100%;height:46px;display:block}.wires path{fill:none;stroke:#ffffff66;stroke-width:2.5}.wires circle{fill:var(--hot)}
+.kids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%;align-items:start}
+.lid{transform-box:fill-box;transform-origin:center;animation:bl 5s infinite}@keyframes bl{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px auto}
+.c{background:var(--card);border-radius:24px;padding:20px 18px;padding:20px clamp(16px,2.2vw,26px);scroll-margin-top:12px}
+.ch{display:flex;align-items:center;margin-bottom:12px}.ch svg{width:46px;height:46px;flex:none;margin-right:12px}.ch h3{flex:1;font-size:19px}
+.ch a{font-size:14px;font-weight:600;min-height:44px;display:grid;place-items:center;margin-left:12px}
+.big{font-size:34px;font-weight:700;line-height:1.1;overflow-wrap:break-word;overflow-wrap:anywhere}
+.sub{margin:18px 0 6px;font-weight:600;font-size:15px}
+.t{display:grid;grid-template-columns:58px 16px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:6px 0;font-size:15px}
+.t time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--soft)}.t i{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--bar);align-self:center}
+.t.d i{background:var(--bar)}.t.d span{color:var(--soft);text-decoration:line-through}.t.now{background:var(--tint);border-radius:12px;margin:0 -10px;padding:8px 10px}.t.now i{background:var(--hot);border-color:var(--hot)}.t em{font-style:normal;font-size:13px;color:var(--soft)}
+.b{margin:10px 0;font-size:14px}.b div{display:flex;justify-content:space-between}.b span+span{margin-left:10px;text-align:right}.b u{display:block;height:11px;border-radius:6px;background:var(--tint);margin-top:4px;overflow:hidden}.b i{display:block;height:100%;border-radius:6px;background:var(--bar);animation:g .9s cubic-bezier(.2,.8,.2,1) both}.b .o{background:var(--hot)}.b .ov{color:var(--hotink);font-weight:600}@keyframes g{from{width:0}}
+.cols{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;height:92px;align-items:end;margin-top:8px}.cols div{background:var(--bar);border-radius:5px 5px 2px 2px;min-height:3px}.cols .z{background:var(--line)}.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:4px}
+.w{width:100%;height:130px;display:block}.w path{fill:none;stroke:var(--bar);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.w text{fill:var(--ink);font-size:13px;font-weight:600}.w circle{fill:var(--bar)}.w .l{fill:var(--hot)}
+.cal{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin-top:8px}.cal span{aspect-ratio:1;border-radius:50%;background:var(--tint);display:grid;place-items:center;font-size:11px;font-size:clamp(10px,1.1vw,13px);max-width:34px;width:100%}.cal .y{background:var(--bar);color:var(--card);font-weight:700}
+@supports not (aspect-ratio:1){.cal span{height:21px;max-width:21px}}
+.full{grid-column:1/-1}.sk{height:120px;border-radius:14px;background:var(--tint)}
+.lg{display:grid;grid-template-columns:34px 48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;font-size:15px}.lg svg{width:34px;height:34px;display:block}.lg b{white-space:nowrap}
+.apps a{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);text-decoration:none;font-weight:600}.apps a span{font-weight:400;font-size:14px;color:var(--soft);margin-left:12px}
+/* workflow */
+.flow{background:var(--cobalt);color:#fff;padding:44px 0}.flow .s{color:#dfe5ff}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:22px 0 34px;padding:0;position:relative}
+.steps li{list-style:none;padding:0 14px 0 0;position:relative}
+.steps .k{width:58px;height:58px;border-radius:50%;background:#fff;display:grid;place-items:center;margin-bottom:10px;position:relative;z-index:1}.steps .k svg{width:40px;height:40px}
+.steps li:not(:last-child)::before{content:"";position:absolute;left:58px;right:0;top:28px;height:3px;background:#ffffff55}
+.steps li:not(:last-child)::after{content:"";position:absolute;top:23px;left:58px;width:13px;height:13px;border-radius:50%;background:var(--hot);animation:mv 5s infinite;animation-delay:calc(var(--i)*1s);opacity:0}
+@keyframes mv{0%{left:58px;opacity:1}20%{left:calc(100% - 8px);opacity:1}21%,100%{left:calc(100% - 8px);opacity:0}}
+.day{margin-top:14px}
+.ev{display:grid;grid-template-columns:62px 22px minmax(0,1fr);gap:12px;padding:9px 0;align-items:start}.ev time{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}.ev i{width:18px;height:18px;border-radius:50%;border:3px solid #fff;margin-top:5px}.ev.past i{background:#fff}.ev.next{background:#fff;color:#111a3d;border-radius:18px;margin:4px -14px;padding:12px 14px}.ev.next i{background:var(--hot);border-color:var(--hot)}.ev.next .s{color:#4a5378}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 56px}
+.do{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:9px 0;align-items:center}.do svg{width:44px;height:44px;display:block}
+.err{background:var(--card);border-radius:20px;padding:18px 22px;margin:20px 0 0}.err button{color:var(--ink);border-color:var(--line);margin-top:8px}
+/* sign-in */
+.err label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.err input{display:block;width:100%;max-width:420px;min-height:46px;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:9px 14px}
+.err .go{display:block;background:var(--cobalt);border-color:var(--cobalt);color:#fff;margin-top:16px;width:100%;max-width:420px}
+.bad{color:var(--hotink);font-weight:600;margin:12px 0 0}
+#out{margin-top:30px}
+@media(max-width:760px){.grid,.two{grid-template-columns:minmax(0,1fr)}.kids{gap:4px}.p svg{width:62px;height:62px}.kids .p span{display:none}.kids .p b{font-size:13px;padding:4px 7px;border-radius:10px}
+.steps{grid-template-columns:minmax(0,1fr)}.steps li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;padding:0 0 20px}.steps li:not(:last-child)::before{left:28px;top:58px;bottom:0;right:auto;width:3px;height:auto}.steps li:not(:last-child)::after{display:none}.lg{grid-template-columns:30px 44px minmax(0,1fr) auto;font-size:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+</style></head><body>
+<div class="top"><div class="in">
+<div class="hd"><div><h1 id="hi">Hôm nay</h1><div class="s" id="fresh" role="status">Đang đọc số liệu…</div></div><button id="re">Đọc lại</button></div>
+<div class="need" id="need"><span class="wait">Đang xem hôm nay có gì cần bạn…</span></div>
+<div class="tree" id="tree"></div>
+</div></div>
+<main class="in"><div id="login"></div><div id="err"></div><div class="grid">
+<section class="c" id="nhat"></section><section class="c" id="ngan"></section><section class="c" id="khang"></section><section class="c" id="tan"></section>
+<section class="c full" id="thu"></section></div></main>
+<div class="flow"><div class="in">
+<h2>Đội làm việc thế nào</h2><p class="s">Ví dụ với một khoản chi. Nhắn Thư để giao nhiều việc cùng lúc, hoặc nhắn thẳng từng người.</p>
+<ul class="steps" id="steps"></ul>
+<div class="two"><div><h2 style="font-size:22px">Nhịp trong ngày</h2><div class="day" id="day"></div></div>
+<div><h2 style="font-size:22px">Ai làm gì, cần bạn “ok” khi nào</h2><div id="who"></div></div></div>
+<button id="out" hidden>Đăng xuất trang này</button>
+</div></div>
+<script src="data.js"></script>
+<script>{
+const $=i=>document.getElementById(i),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),end=a=>a[a.length-1];
+const eyes=(y,c='#111a3d')=>`<g class="lid" fill="${c}"><circle cx="24" cy="${y}" r="2.8"/><circle cx="36" cy="${y}" r="2.8"/></g><path d="M25 ${y+7}q5 5 10 0" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;
+const F={Thư:()=>`<rect x="7" y="15" width="46" height="33" rx="6" fill="#ffd9cc"/><path d="M7 21l23 14 23-14v-1a6 6 0 0 0-6-5H13a6 6 0 0 0-6 5z" fill="#ff8f6b"/>${eyes(37)}`,Nhật:()=>`<g stroke="#ffc73a" stroke-width="5" stroke-linecap="round"><path d="M30 4v6M30 50v6M4 30h6M50 30h6M12 12l4 4M44 44l4 4M48 12l-4 4M16 44l-4 4"/></g><circle cx="30" cy="30" r="17" fill="#ffc73a"/>${eyes(27)}`,Ngân:()=>`<circle cx="32" cy="32" r="23" fill="#9aa6d8"/><circle cx="29" cy="29" r="23" fill="#e3e8ff"/><circle cx="29" cy="29" r="18" fill="none" stroke="#9aa6d8" stroke-width="2"/><g transform="translate(-1 0)">${eyes(27)}</g>`,Khang:()=>`<path d="M30 53C8 38 5 27 8 19 12 8 25 8 30 18 35 8 48 8 52 19c3 8 0 19-22 34z" fill="#ff8f9c"/><path d="M52 19c3 8 0 19-22 34 14-14 18-24 16-39 3 1 5 3 6 5z" fill="#e2606f"/>${eyes(25)}`,Tân:()=>`<path d="M25 5h10l2 7 6 3 7-3 5 9-6 5v7l6 5-5 9-7-3-6 3-2 7H25l-2-7-6-3-7 3-5-9 6-5v-7l-6-5 5-9 7 3 6-3z" transform="translate(3 3) scale(.9)" fill="#7fe0d0"/>${eyes(28)}`},face=n=>`<svg viewBox="0 0 60 60" aria-hidden="true">${F[n]()}</svg>`;
+const day=()=>DOI.vnDay(Date.now()),hm=()=>DOI.vnTime(new Date().toISOString());
+const vnd=n=>Math.round(+n).toLocaleString('vi-VN')+'đ',tr=n=>+n>=1e6?(n/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+' tr':Math.round(n/1e3).toLocaleString('vi-VN')+'k',dm=d=>+d.slice(8)+'/'+ +d.slice(5,7),gap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5),kg=n=>(+n).toLocaleString('vi-VN',{maximumFractionDigits:1});
+const ROLE={Nhật:['nhat','Việc và lịch'],Ngân:['ngan','Chi tiêu'],Khang:['khang','Sức khoẻ'],Tân:['tan','Kỹ sư']};
+const tree=st=>{$('tree').innerHTML=`<a class="p" href="#thu">${face('Thư')}<strong>Thư</strong><span>Thư ký, giao việc cho cả đội</span></a><svg class="wires" id="wires" aria-hidden="true"></svg><div class="kids">${Object.entries(ROLE).map(([n,r])=>`<a class="p" href="#${r[0]}">${face(n)}<strong>${n}</strong><span>${r[1]}</span><b>${E(st[n]||'…')}</b></a>`).join('')}</div>`;wire()};
+const wire=()=>{const s=$('wires');if(!s)return;const w=s.clientWidth||s.getBoundingClientRect().width;s.innerHTML=[.125,.375,.625,.875].map((f,i)=>{const d=`M${w/2} 0C${w/2} 30 ${w*f} 12 ${w*f} 46`;return`<path d="${d}"/>`+(matchMedia('(prefers-reduced-motion:reduce)').matches?'':`<circle r="5"><animateMotion dur="3.2s" begin="-${i*.8}s" repeatCount="indefinite" path="${d}"/></circle>`)}).join('')};
+const head=(n,t,l,u)=>`<div class="ch">${face(n)}<h3>${n} · ${t}</h3>${u?`<a href="${u}">${l}</a>`:''}</div>`;
+const U={time:'https://ltk84.github.io/timetracker/',led:'https://ltk84.github.io/finance-manager/',vit:'https://ltk84.github.io/workout/',duet:'https://claude.ai/duet'};
+const skel=()=>{[['nhat','Nhật','Việc và lịch'],['ngan','Ngân','Chi tiêu'],['khang','Khang','Sức khoẻ'],['tan','Tân','Kỹ sư'],['thu','Thư','Nhật ký hôm nay']].forEach(([i,n,t])=>$(i).innerHTML=head(n,t)+'<div class="sk"></div>')};
+let A=null,B=null,busy=false,last=0;
+const chart=()=>{const s=$('w');if(!s||!A)return;const W=[...A.wt].reverse();if(!W.length)return;const w=s.clientWidth||s.getBoundingClientRect().width,z=end(W),x0=Date.parse(W[0].d),x1=Math.max(Date.parse(z.d),x0+1),v=W.map(p=>+p.w),lo=Math.min(...v),hi=Math.max(...v),X=p=>12+(Date.parse(p.d)-x0)/(x1-x0)*(w-76),Y=n=>104-(n-lo)/((hi-lo)||1)*76;
+ s.innerHTML=`<path d="M${W.map(p=>X(p)+' '+Y(p.w)).join('L')}"/>`+W.map((p,i)=>`<circle class="${i==W.length-1?'l':''}" cx="${X(p)}" cy="${Y(p.w)}" r="${i==W.length-1?6:3.5}"/>`).join('')+`<text x="${X(z)+11}" y="${Y(z.w)+5}">${kg(z.w)}</text>`+(W.length>1?`<text x="6" y="${Y(W[0].w)-10}">${kg(W[0].w)}</text>`:'')};
+const paint=()=>{const t=day(),n=hm(),need=[],st={};
+ if(A){const T=A.today,m=T.filter(x=>!x.h),h=T.filter(x=>x.h),done=m.filter(x=>x.c).length,cur=T.find(x=>!x.c&&x.s&&x.e&&x.s<=n&&(x.e>n||x.e<x.s)),nx=T.find(x=>!x.c&&x.s>n);
+  st.Nhật=`${done}/${m.length} việc xong`;if(+A.late)need.push(`${A.late} việc trễ hạn`);
+  const row=x=>`<div class="t ${x.c?'d':''} ${x===cur?'now':''}"><time>${x.s&&x.e?E(x.s):'cả ngày'}</time><i></i><span>${E(x.n)}</span><em>${E(x.ar)}</em></div>`;
+  $('nhat').innerHTML=head('Nhật','Việc và lịch','Mở Time',U.time)+`<div class="big">${done} / ${m.length} việc</div><p class="s">${cur?'Đang tới giờ: '+E(cur.n):nx?'Tiếp theo lúc '+E(nx.s)+': '+E(nx.n):'Không còn việc có giờ hôm nay'}</p>${m.map(row).join('')||'<p>Hôm nay chưa có việc nào.</p>'}${h.length?`<div class="sub">Thói quen, ${h.filter(x=>x.c).length}/${h.length} xong</div>${h.map(row).join('')}`:''}<div class="sub">Ôn thi AWS</div><div class="b"><div><span>Đã học</span><span>${A.aws}/400 câu</span></div><u><i style="width:${A.aws/4}%"></i></u></div>`;
+  const W=A.wt,l=W[0],old=end(W.filter(x=>gap(x.d,t)<=14)),df=l&&old?l.w-old.w:0,wk=A.se.filter(x=>gap(x.d,t)<7).length,on=new Set(A.se.map(x=>x.d));
+  if(!l||l.d!==t)need.push('Chưa có cân nặng hôm nay');st.Khang=l?`${kg(l.w)} kg`:'Chưa có số';
+  $('khang').innerHTML=head('Khang','Sức khoẻ','Mở Vital',U.vit)+(l?`<div class="big">${kg(l.w)} kg</div><p class="s">${dm(l.d)}${old&&old!==l?`, ${df>0?'tăng':df<0?'giảm':'không đổi'} ${df?kg(Math.abs(df))+' kg':''} so với ${dm(old.d)}`:''}</p><svg class="w" id="w" role="img" aria-label="Cân nặng theo ngày"></svg>`:'<p>Chưa có số cân.</p>')+`<div class="sub">${wk} buổi tập trong 7 ngày qua</div><div class="cal">${[...Array(14)].map((_,i)=>{const d=new Date(Date.parse(t)-(13-i)*864e5).toISOString().slice(0,10);return`<span class="${on.has(d)?'y':''}" title="${dm(d)}">${+d.slice(8)}</span>`}).join('')}</div>`;chart()}
+ if(B){const g=B.last?gap(B.last,t):0,mx=Math.max(1,...B.days.map(x=>+x.s)),zero=B.days.filter(x=>!+x.s).length,me=B.sp.find(x=>x.n=='Personal');
+  st.Ngân=B.log.length?`Ghi ${B.log.length} dòng hôm nay`:g?`Sổ tới ${dm(B.last)}`:'Sổ đủ hôm nay';if(g>1)need.push(`Sổ chi tiêu dừng ở ${dm(B.last)}`);else if(zero>2)need.push(`${zero} ngày gần đây trống trong sổ chi tiêu`);if(+B.over)need.push(`${B.over} khoản vượt ngân sách`);
+  $('ngan').innerHTML=head('Ngân','Chi tiêu','Mở Ledger',U.led)+`<div class="big">${vnd(me?me.s:0)}</div><p class="s">chi trong tháng, Space Personal${B.sp.filter(x=>x.n!='Personal'&&+x.s).map(x=>`. ${E(x.n)}: ${vnd(x.s)}`).join('')}</p>
+  <div class="sub">14 ngày qua</div><div class="cols">${B.days.map(x=>`<div class="${+x.s?'':'z'}" style="height:${+x.s/mx*100}%" title="${dm(x.d)}: ${vnd(x.s)}"></div>`).join('')}</div><div class="ax"><span>${dm(B.days[0].d)}</span><span>cao nhất ${tr(mx)}</span><span>hôm nay</span></div>
+  <div class="sub">Chi nhiều nhất tháng này</div>${B.env.map(x=>{const o=+x.a>0&&+x.s>+x.a;return`<div class="b"><div><span>${E(x.n)}${x.sp!='Personal'?' ('+E(x.sp)+')':''}</span><span class="${o?'ov':''}">${tr(x.s)}${+x.a>0?' / '+tr(x.a):', chưa đặt ngân sách'}</span></div><u><i class="${o?'o':''}" style="width:${+x.a>0?Math.min(100,x.s/x.a*100):0}%"></i></u></div>`}).join('')}
+  <div class="sub">Đang nợ bạn, tổng ${tr(B.debt.filter(x=>x.o>0).reduce((s,x)=>s+ +x.o,0))}</div>${B.debt.filter(x=>x.o>0).slice(0,4).map(x=>`<div class="b"><div><span>${E(x.n)}</span><span>${vnd(x.o)}</span></div></div>`).join('')}${B.debt.length>4?`<p class="s">và ${B.debt.length-4} người nữa trong Ledger</p>`:''}`}
+ const ap=[['Time',U.time,A&&A.upd&&'cập nhật '+dm(A.upd)],['Ledger',U.led,B&&B.last&&'sổ tới '+dm(B.last)],['Vital Tracker',U.vit,A&&A.wt[0]&&'số cân '+dm(A.wt[0].d)]];st.Tân='3 app';
+ if(A||B)$('tan').innerHTML=head('Tân','Kỹ sư','Nhắn Tân',U.duet)+`<div class="big">3 app</div><p class="s">dữ liệu mới nhất của từng app</p><div class="apps">${ap.map(a=>`<a href="${a[1]}">${a[0]}<span>${a[2]||'chưa đọc được'}</span></a>`).join('')}</div><div class="sub">Muốn thêm hay sửa gì?</div><p>Nhắn Tân trong Duet. Đề xuất và tiến độ code nằm ở đó, trang này chưa đọc được.</p>`;
+ if(A||B){const L=[...(B?B.log:[]).map(x=>['Ngân',x.h,x.n,vnd(x.a)]),...(A?A.added:[]).map(x=>['Nhật',x.h,'Thêm việc: '+x.n,''])].sort((a,b)=>a[1]<b[1]?1:-1);
+ $('thu').innerHTML=head('Thư','Nhật ký hôm nay','Nhắn Thư',U.duet)+`<p class="s">Mọi dòng mới vào Ledger và Time hôm nay, do bạn nhập hay trợ lý ghi. Khoản bị sửa hoặc xoá không hiện ở đây.</p>`+(L.map(x=>`<div class="lg">${face(x[0])}<span class="s">${E(x[1])}</span><span>${E(x[2])}</span><b>${E(x[3])}</b></div>`).join('')||'<p>Chưa có gì mới hôm nay.</p>');
+ $('need').innerHTML=need.map(x=>`<span>${E(x)}</span>`).join('')||(A&&B?'<span class="ok">Không có gì cần bạn lúc này</span>':'')}
+ tree(st);flow()};
+const EV=[['07:56','Morning brief','Việc chính hôm nay, buổi tập'],['13:26','Heartbeat','Chỉ nhắn khi có việc gấp'],['19:26','Heartbeat','Việc nào chưa xong, dời hay bỏ'],['21:00','Ngân hỏi chi tiêu','Đọc mail ngân hàng, gợi ý khoản chưa ghi, chờ bạn “ok”']];
+const flow=()=>{const n=hm(),nx=EV.findIndex(e=>e[0]>n);$('day').innerHTML=EV.map((e,i)=>`<div class="ev ${i==nx?'next':nx<0||i<nx?'past':''}"><time>${e[0]}</time><i></i><div><h3>${e[1]}${i==nx?', sắp tới':''}</h3><div class="s">${e[2]}</div></div></div>`).join('')+'<p class="s" style="margin-top:8px">Chủ nhật 20:00: họp tuần, xem lại và lên kế hoạch (dự kiến).</p>'};
+const ic=p=>`<svg viewBox="0 0 40 40" fill="none" stroke="#1c3fc4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+$('steps').innerHTML=[[ic('<path d="M7 9h26v17H18l-7 6v-6H7z"/>'),'Bạn nhắn','“Cà phê 45k, Momo”'],[face('Thư'),'Thư giao','Tách việc, chuyển đúng người'],[face('Ngân'),'Ngân đối chiếu','Tìm Payee, nợ, category. Thiếu thì hỏi'],[ic('<path d="M8 21l8 8L33 11"/>'),'Bạn “ok”','Chưa ok thì chưa ghi'],[ic('<path d="M7 33V20M16 33V8M25 33V15M34 33V24"/>'),'Vào sổ','Hiện trên trang này lần mở sau']].map((s,i)=>`<li style="--i:${i}"><div class="k">${s[0]}</div><div><h3>${s[1]}</h3><div class="s">${s[2]}</div></div></li>`).join('');
+$('who').innerHTML=[['Thư','Nhận mọi việc, gom kết quả','gửi mail, đặt chỗ, trả tiền'],['Nhật','Xếp việc và lịch trong Time','dời giờ, đổi ưu tiên'],['Ngân','Ghi chi tiêu, nợ, chia bill','mọi khoản trước khi ghi'],['Khang','Theo dõi cân nặng, buổi tập','đổi giáo án, mục tiêu'],['Tân','Làm app mới, cải thiện app cũ','bắt đầu code, tạo repo, tốn tiền']].map(x=>`<div class="do">${face(x[0])}<div><h3>${x[0]}: ${x[1]}</h3><div class="s">Cần ok: ${x[2]}</div></div></div>`).join('');
+const fail=m=>{$('err').innerHTML=`<div class="err" role="alert"><h3>Chưa đọc đủ số liệu</h3><p>${E(m)}</p><button id="again">Thử lại</button></div>`;$('again').onclick=load};
+
+/* Sign-in. Time and Vital share one Supabase account, Ledger has another. One
+   form tries both; if the passwords differ it stays open for the one left. */
+const APP={time:'Time',ledger:'Ledger'},missing=()=>Object.keys(APP).filter(k=>!DOI.signedIn(k));
+let asked='';
+const ask=()=>{const m=missing(),k=m.join();$('out').hidden=m.length==2;if(k==asked)return;asked=k;
+ if(!m.length){$('login').innerHTML='';return}
+ const both=m.length==2,who=both?'Time và Ledger':APP[m[0]],old=$('em')?$('em').value:'';
+ $('login').innerHTML=`<form class="err" id="f"><h3>${both?'Đăng nhập để xem số liệu':'Còn thiếu '+who}</h3><p class="s">${both?'Dùng email và mật khẩu của Time và Ledger. Hai app khác mật khẩu thì trang hỏi tiếp app còn lại.':'Nhập email và mật khẩu của '+who+' để xem nốt phần này.'} Trang chỉ đọc, không ghi gì.</p>
+ <label for="em">Email</label><input id="em" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required value="${E(old)}"><label for="pw">Mật khẩu ${E(who)}</label><input id="pw" type="password" autocomplete="current-password" required><p class="bad" id="bad" role="alert" hidden></p><button class="go" id="go">Đăng nhập</button></form>`;
+ $('f').onsubmit=async e=>{e.preventDefault();const em=$('em').value.trim(),pw=$('pw').value,go=$('go');go.disabled=true;go.textContent='Đang đăng nhập…';
+  const r=await Promise.all(missing().map(k=>DOI.signIn(k,em,pw).then(()=>null,x=>({k,x}))));const no=r.filter(x=>x);
+  go.disabled=false;go.textContent='Đăng nhập';ask();
+  if(no.length){const wrong=no[0].x.code=='invalid_credentials'||no[0].x.code=='invalid_grant';$('bad').hidden=false;$('bad').textContent=wrong?'Sai email hoặc mật khẩu của '+no.map(x=>APP[x.k]).join(' và ')+'.':no[0].x.message}
+  if(no.length<r.length)load()}};
+const load=async()=>{if(busy)return;ask();const have=Object.keys(APP).filter(k=>DOI.signedIn(k));$('err').innerHTML='';
+ if(!have.length){$('need').innerHTML='<span class="wait">Đăng nhập để xem hôm nay có gì cần bạn</span>';$('fresh').textContent='Chưa đăng nhập';return}
+ busy=true;$('fresh').textContent='Đang đọc số liệu…';let bad=null;const d=day();
+ await Promise.all(have.map(async k=>{try{if(k=='time')A=await DOI.readTime(d);else B=await DOI.readLedger(d);paint()}catch(e){if(e.code!='signed_out')bad=e}}));
+ busy=false;last=Date.now();ask();
+ if(bad){if(!A&&!B)$('need').innerHTML='';fail(bad.message||'Có lỗi khi đọc Supabase.')}
+ $('fresh').textContent=bad||missing().length?(A||B?'Có phần chưa cập nhật':'Chưa có số liệu'):'Số liệu lúc '+hm()};
+$('out').onclick=async()=>{$('out').disabled=true;await Promise.all(Object.keys(APP).map(DOI.signOut));location.reload()};
+$('hi').textContent=new Date().toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',weekday:'long',day:'numeric',month:'numeric'}).replace(/^./,c=>c.toUpperCase());
+skel();tree({});flow();$('re').onclick=load;
+const fit=()=>{wire();chart()};if(window.ResizeObserver)new ResizeObserver(fit).observe(document.body);else addEventListener('resize',fit);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&last&&Date.now()-last>3e5)load()});
+load();
+}</script></body></html>
