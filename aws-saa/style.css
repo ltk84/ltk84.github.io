@@ -96,7 +96,7 @@ textarea{min-height:84px;font-size:16px}
 .blank{color:var(--accent);font-weight:700}
 
 .score{font-size:46px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:0;font-variant-numeric:tabular-nums}
-.stats{display:flex;margin:0 -5px 14px}
+.stats{display:flex;margin:14px -5px}
 .stat{flex:1 1 0;margin:0 5px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .stat b{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
 .stat span{font-size:13px;color:var(--soft)}

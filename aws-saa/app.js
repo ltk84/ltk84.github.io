@@ -416,14 +416,7 @@
     } });
     var paste = el('textarea', { id: 'import-text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
     var out = el('textarea', { id: 'export-text', readonly: true, hidden: true, 'aria-label': 'Nội dung file tiến độ' });
-    show([
-      el('h1', { text: 'Tiến độ' }),
-      message ? el('p', { 'class': 'verdict ' + (bad ? 'bad' : 'ok'), role: 'status', text: message }) : null,
-      el('div', { 'class': 'stats' }, [
-        stat(t.right + '/' + t.all, 'câu đúng'),
-        stat(state.anki ? String(due) : '–', 'thẻ tới hạn'),
-        stat(state.anki ? String(fresh) : '–', 'thẻ chưa học')
-      ]),
+    var byTopic = [
       el('h2', { text: 'Theo chủ đề' }),
       el('ul', { 'class': 'rows' }, core.TOPICS.map(function (x) {
         var n = quizTotals(x[0]), cards = core.pickCards(CARDS, state, x[0], 'all', today).length;
@@ -432,14 +425,26 @@
           el('span', { 'class': 'grow' }, [el('span', { text: x[1] }), el('br'), el('span', { 'class': 'soft small', text: x[2] })]),
           el('span', { 'class': 'num' }, [n.all ? 'câu ' + n.right + '/' + n.all : 'chưa có câu', el('br'), 'thẻ ' + seen + '/' + cards])
         ]));
-      })),
+      }))
+    ];
+    var importing = [
       el('h2', { text: 'Nạp tiến độ' }),
       el('div', { 'class': 'panel' }, [
         el('div', { 'class': 'field' }, [el('label', { 'for': 'import-file', text: 'Chọn file .json' }), file]),
         el('div', { 'class': 'field' }, [el('label', { 'for': 'import-text', text: 'Hoặc dán nội dung file' }), paste]),
         button('Nạp nội dung đã dán', '', function () { importText(paste.value); }),
         el('p', { 'class': 'soft small', style: 'margin-top:12px', text: state.anki ? 'Đang dùng tiến độ Anki ngày ' + state.anki.asOf.split('-').reverse().join('/') + '. Nạp thêm file không làm mất phần mới hơn trên máy.' : 'Chưa có tiến độ Anki. Nạp file không làm mất phần đã làm trên máy.' })
-      ]),
+      ])
+    ];
+    show([
+      el('h1', { text: 'Tiến độ' }),
+      message ? el('p', { 'class': 'verdict ' + (bad ? 'bad' : 'ok'), role: 'status', text: message }) : null,
+      el('div', { 'class': 'stats' }, [
+        stat(t.right + '/' + t.all, 'câu đúng'),
+        stat(state.anki ? String(due) : '?', 'thẻ tới hạn'),
+        stat(state.anki ? String(fresh) : '?', 'thẻ chưa học')
+      ])
+    ].concat(state.anki ? byTopic.concat(importing) : importing.concat(byTopic), [ // first visit: import comes first
       el('h2', { text: 'Xuất tiến độ' }),
       el('div', { 'class': 'panel' }, [
         el('p', { 'class': 'soft small', text: 'Tiến độ chỉ nằm trên điện thoại này. Safari có thể xoá nếu 7 ngày không mở trang, nên thỉnh thoảng hãy xuất ra một bản.' }),
@@ -449,7 +454,7 @@
         out
       ]),
       el('p', { 'class': 'soft small', text: 'Nếu muốn thêm trang vào Màn hình chính, hãy thêm trước rồi mới nạp tiến độ trong đó, vì bản ngoài Màn hình chính lưu riêng với Safari.' })
-    ]);
+    ]));
   }
   function stat(value, label) { return el('div', { 'class': 'stat' }, [el('b', { text: value }), el('span', { text: label })]); }
   function importText(text) {
