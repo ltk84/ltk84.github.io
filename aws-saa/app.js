@@ -125,7 +125,7 @@
         ]),
         el('div', { 'class': 'field' }, [
           el('span', { 'class': 'label', text: 'Cách làm' }),
-          segment('Cách làm', [[false, 'Xem giải thích ngay'], [true, 'Tính giờ như thi']], setup.timed, function (v) { setup.timed = v; quizHome(); }),
+          segment('Cách làm', [[false, 'Từng câu'], [true, 'Tính giờ']], setup.timed, function (v) { setup.timed = v; quizHome(); }),
           el('p', { 'class': 'soft small', style: 'margin-top:8px', text: setup.timed ? '2 phút mỗi câu, giống tốc độ thi thật. Giải thích hiện sau khi nộp bài.' : 'Trả lời xong là thấy vì sao từng lựa chọn đúng hoặc sai.' })
         ]),
         button('Bắt đầu', 'primary', function () { startQuiz(setup.topic, setup.count, setup.timed); })
@@ -178,6 +178,9 @@
         revealed ? el('span', { 'class': 'why', text: o[2] }) : null
       ])
     ]);
+  }
+  function topicTag(q) {
+    return el('span', { 'class': 'tag', text: topicName[q.t] + ', ' + core.DOMAINS[q.d].toLowerCase() });
   }
   function sourceLink(q) {
     return el('p', { 'class': 'small' }, el('a', { href: q.src, target: '_blank', rel: 'noopener', text: 'Đọc thêm trên tài liệu AWS' }));
@@ -236,7 +239,7 @@
         el('span', { 'class': 'where', text: 'Câu ' + (n + 1) + '/' + run.ids.length }),
         timer
       ]),
-      el('span', { 'class': 'tag', text: topicName[q.t] + ', ' + core.DOMAINS[q.d].toLowerCase() }),
+      revealed ? topicTag(q) : null, // before that it would give the answer away
       el('p', { 'class': 'question', lang: 'en', text: q.q }),
       need > 1 && !revealed ? el('p', { 'class': 'soft small', text: 'Chọn ' + need + ' đáp án.' }) : null,
       revealed ? el('p', { 'class': 'verdict ' + (right ? 'ok' : 'bad'), role: 'status', text: right ? 'Đúng rồi.' : 'Chưa đúng. Xem vì sao ở từng lựa chọn.' }) : null,
@@ -313,6 +316,7 @@
         el('span', { 'class': 'where', text: 'Câu ' + (i + 1) + '/' + from.ids.length }),
         el('span', { 'class': 'slot' })
       ]),
+      topicTag(q),
       el('p', { 'class': 'question', lang: 'en', text: q.q }),
       el('div', {}, from.order[i].map(function (k) { return optionNode(q, k, from.picks[i], true); })),
       sourceLink(q),

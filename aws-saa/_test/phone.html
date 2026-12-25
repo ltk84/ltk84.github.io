@@ -21,6 +21,11 @@ iframe{width:390px;height:844px;border:0;border-radius:28px;background:#fff}
   var frame = document.createElement('iframe');
   frame.title = 'Phone';
   frame.src = '../index.html';
+  frame.onload = function () { // phones draw no scrollbar
+    var css = frame.contentDocument.createElement('style');
+    css.textContent = 'html{scrollbar-width:none}';
+    frame.contentDocument.head.appendChild(css);
+  };
   document.body.appendChild(frame);
 </script>
 </body>
