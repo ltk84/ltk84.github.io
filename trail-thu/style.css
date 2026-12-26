@@ -156,3 +156,4 @@ main.gear .seg{margin-top:16px}
 .night #bar nav button[aria-current] .i{fill-opacity:.25}
 button:focus-visible,input:focus-visible,summary:focus-visible,.file:focus-within{outline:3px solid var(--tight);outline-offset:2px}
 button:disabled{opacity:.6}
+.small+.cnt{margin-top:10px}
