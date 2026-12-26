@@ -96,7 +96,7 @@ function stage(F,t,H,top,close){
   else if(V.zoom&&F.next){a=Math.max(0,s-500);b=Math.min(R.total,F.next.g.s+300);}
   V.view=[a,b];
   return ART.scene({H:H,top:top,hi:hi,a:a,b:b,me:s,dot:!pre(t),hour:hour(t),ele:function(x){return T.at(R.ele,x);},label:'Độ cao cả route'+(pre(t)?'':', đang ở km '+km(s)),
-    gates:R.gates.map(function(g,i){return {s:g.s,n:i+1,cut:!!(g.cut||g.off),next:F.next&&F.next.g===g};})});
+    gates:R.gates.filter(function(g){return !close||g.s>s;}).map(function(g){var i=R.gates.indexOf(g);return {s:g.s,n:i+1,cut:!!(g.cut||g.off),next:F.next&&F.next.g===g};})});
 }
 function map(F,dark){
   var p=R.pts,la0=90,la1=-90,lo0=180,lo1=-180;p.forEach(function(q){la0=Math.min(la0,q[0]);la1=Math.max(la1,q[0]);lo0=Math.min(lo0,q[1]);lo1=Math.max(lo1,q[1]);});
@@ -149,12 +149,12 @@ function gpsHelp(){
   return '<h2>Route và GPS</h2><p class="small">'+(S.gpx?'Đã nạp GPX của giải.':'Chưa nạp GPX của giải, đang dùng route vẽ lại từ bản đồ. Quét mã QR ở trang 58 sổ tay giải để tải file, rồi nạp ở đây.')+'</p>'+file('gpxRace',S.gpx?'Nạp file GPX khác':'Nạp GPX của giải')+btn('fix',V.busy?'Đang tìm GPS…':'Thử GPS','Xem trang có thấy bạn đang ở đâu không')+btn('mode','Chạy thử gần nhà','Dùng một route khác, có đủ màn hình như lúc thi','','practice')+
     '<details class="nt" id="how"'+(V.open.how?' open':'')+'><summary>Lúc chạy thì bấm gì</summary>'+howTo()+'</details>';
 }
-var LAND={up:['Đang lên dốc','lên dốc','lên'],down:['Đang xuống dốc','xuống dốc','xuống'],flat:['Đang thoai thoải','','']};
+var LAND={up:['Đang lên dốc','lên'],down:['Đang xuống dốc','xuống'],flat:['Đang thoai thoải','']};
 function land(F){
   var a=F.land.now,n=F.land.next,left=a.b-a.a;
   function one(g,lab,val,sub,c){return '<div class="'+c+'">'+ART.wedge(g)+'<p class="lab">'+lab+'</p><p class="v3">'+val+'</p><p class="sub">'+sub+'</p></div>';}
-  return '<div class="land">'+one(a.g,LAND[a.kind][0],'còn '+km(left)+' <small>km</small>',a.kind==='flat'?'gần như bằng':LAND[a.kind][2]+' '+r5(a.h)+' m, dốc '+pct(a.g),'')+
-    (n?one(n.g,(n.a-a.a<100?'Ngay sau đó, ':'Sau '+km(n.a-a.a)+' km, ')+LAND[n.kind][1],r5(n.h)+' <small>m</small>','dài '+km(n.b-n.a)+' km, dốc '+pct(n.g),'nxt'):one(0,'Sau đó','về đích','không còn dốc lớn','nxt'))+'</div>';
+  return '<div class="land">'+one(a.g,LAND[a.kind][0],'còn '+km(left)+' <small>km</small>',a.kind==='flat'?'gần như bằng':LAND[a.kind][1]+' '+r5(a.h)+' m, dốc '+pct(a.g),'')+
+    (n?one(n.g,(n.kind==='up'?'Lên dốc':'Xuống dốc')+(n.a-a.a<100?', ngay đây':', cách '+km(n.a-a.a)+' km'),r5(n.h)+' <small>m</small>','dài '+km(n.b-n.a)+' km, dốc '+pct(n.g),'nxt'):one(0,'Sau đó','về đích','không còn dốc lớn','nxt'))+'</div>';
 }
 function lastBit(F){ // real pace over the last eight minutes or more, and how it compares with the least effort needed, slope counted
   var o=F.o,b=o[o.length-1],a=o[0];for(var i=o.length-2;i>=0;i--){a=o[i];if(b.t-a.t>=480)break;}
@@ -164,7 +164,7 @@ function lastBit(F){ // real pace over the last eight minutes or more, and how i
 function paces(F){
   var c=lastBit(F),p=c&&!c.still?Math.round((c.fast-1)*100):0,out=F.q<=0;
   return '<div class="pace"><div><p class="lab">Cần tối thiểu</p><p class="val">'+(out?'hết giờ':pace(F.need)+' <small>/km</small>')+'</p><p class="sub">cho '+km(F.way.b-F.way.a)+' km '+({up:'lên dốc',down:'xuống dốc',flat:'thoai thoải'})[F.land.now.kind]+' này</p></div>'+
-    '<div class="'+(!c||out?'':c.fast>=1?'good':'bad')+'"><p class="lab">'+(c?'Hiện tại, '+dur(c.s)+' qua':'Hiện tại')+'</p><p class="val">'+(!c?'–':c.still?'đứng yên':pace(c.pace)+' <small>/km</small>')+'</p><p class="sub">'+(!c?'cần thêm vài phút':c.still?'đang tính vào giờ nghỉ':out?'':Math.abs(p)<3?'vừa đủ, đã tính dốc':p>=50?'nhanh hơn mức cần nhiều':(p>0?'nhanh':'chậm')+' hơn mức cần '+Math.abs(p)+'%')+'</p></div></div>';
+    '<div class="'+(!c||out?'':c.fast>=1?'good':'bad')+'"><p class="lab">'+(c?'Hiện tại, '+dur(c.s)+' qua':'Hiện tại')+'</p><p class="val">'+(!c?'–':c.still?'đứng yên':pace(c.pace)+' <small>/km</small>')+'</p><p class="sub">'+(!c?'cần thêm vài phút':c.still?'đang tính vào giờ nghỉ':out?'':Math.abs(p)<3?'vừa đủ, đã tính dốc':p>=50?'nhanh hơn cần nhiều':(p>0?'nhanh':'chậm')+' hơn cần '+Math.abs(p)+'%')+'</p></div></div>';
 }
 var HAS={m:'món nóng, súp',s:'món kèm',f:'trái cây, bánh',d:'nước, điện giải',c:'kiểm tra đồ'};
 function hasText(st){var w=['m','s','f','d','c'].filter(function(c){return st.has.indexOf(c)>=0;}).map(function(c){return HAS[c];}).join(', ');return w.charAt(0).toUpperCase()+w.slice(1);}
@@ -189,7 +189,7 @@ function eating(F,t){
   if(far)h+='<p class="far">Trạm còn xa, ăn uống chia đều từ bây giờ.</p>';
   if(!plan.length)h+='<div class="er">'+I('eat')+'<p>'+(m.length?'<b>'+m.slice(0,4).map(function(x){return clock(x.t);}).join(', ')+(m.length>4?'…':'')+'</b><span>mỗi lần 25 g carb, một gel hoặc một trái chuối</span>':'<b>Đủ rồi, để dành bụng</b><span>sắp tới trạm</span>')+'</p></div>';
   else{
-    m.slice(0,3).forEach(function(x,j){h+='<div class="er'+(j?'':' on')+'">'+(j?'<i class="i"></i>':I('eat'))+'<p><b>'+(x.slow?(x.t<=t?'Từ giờ':clock(x.t))+' đến '+clock(x.end):clock(x.t))+'</b><span>'+esc(x.n)+(x.slow?', chia nhỏ':'')+' ('+Math.round(x.c)+' g)</span></p></div>';});
+    m.slice(0,3).forEach(function(x,j){h+='<div class="er meal'+(j?'':' on')+'">'+(j?'<i class="i"></i>':I('eat'))+'<p><b>'+(x.slow?(x.t<=t?'Từ giờ':clock(x.t))+' đến '+clock(x.end):clock(x.t))+'</b><span>'+esc(x.n)+(x.slow?', chia nhỏ':'')+' ('+Math.round(x.c)+' g)</span></p></div>';});
     if(!m.length)h+='<div class="er">'+I('eat')+'<p><b>Đã hết món của chặng này</b><span>đói thì dùng món của chặng sau, bù lại ở trạm</span></p></div>';
     else if(m.length>3)h+='<p class="sub pad">và '+(m.length-3)+' lần nữa</p>';
     if(l.c1-planned(i)>10)h+='<p class="sub pad">Món đã xếp thấp hơn mức cần khoảng '+r5(l.c1-planned(i))+' g carb, ăn bù ở trạm.</p>';
@@ -197,7 +197,7 @@ function eating(F,t){
   h+='<div class="er">'+I('d')+'<p><b>Khoảng nửa lít mỗi giờ</b><span>tới trạm cần '+lit(Math.max(.1,l.rest*.45))+' L, uống từng ngụm khi khát</span></p></div>';
   if(st){
     var hot=st.has.indexOf('m')>=0,lack=nx&&S.food.length?nx.c1-planned(nx.i):0;
-    h+='<div class="er">'+I(hot?'m':'f')+'<p><b>'+(nx?'Ở '+l.to:'Về đích')+': '+(hot?'ăn món nóng, súp':'ăn trái cây, bánh')+'</b><span>'+(nx?'châm '+(nx.lo>1.02?'ít nhất '+lit(nx.lo)+' L nước':'đầy 1 L nước')+(lack>10?', lấy thêm '+r5(lack)+' g carb cho chặng sau':''):'rồi lấy túi đồ')+'</span></p></div>';
+    h+='<div class="er">'+I(hot?'m':'f')+'<p><b>'+(nx?'Ở '+l.to:'Về đích')+': '+(hot?'ăn món nóng, súp':'ăn trái cây, bánh')+'</b><span>'+(nx?'châm '+(nx.lo>1.02?'ít nhất '+lit(nx.lo)+' L nước':'đầy 1 L nước')+(lack>15?', lấy thêm '+r5(lack)+' g carb cho chặng sau':''):'rồi lấy túi đồ')+'</span></p></div>';
   }
   return h+'</div>';
 }

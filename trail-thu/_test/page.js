@@ -70,7 +70,7 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
   {const y=open(st-5*86400);A.match(y.text(),/Nhận BIB và race kit ?Thứ Sáu 8\/1, 08:00 đến 20:00/);y.tap('tab','info');A.match(y.hero(),/Còn 4 ngày.*Thứ Sáu 8\/1/);A.match(y.text(),/Thứ Năm 7\/1/)}
   // one look while running: next climb, both paces, next station, food; the switch and a refused permission
   {const y=open(st+3600,JSON.stringify({obs:{race:[{t:st+3000,s:5600,src:'gps'},{t:st+3590,s:6700,src:'gps'}],practice:[]},food:[{id:'a',n:'Gel',c:25,na:20,q:2}],plan:{0:{a:2}}}));const s=y.text();
-    A.match(s,/Đang lên dốccòn 1,0 km/);A.match(s,/Sau 1,0 km, xuống dốc65 m/);A.match(s,/Cần tối thiểu/);A.match(s,/Hiện tại, \d+ phút qua/);A.match(s,/1Goat TrailMón kèm/);A.match(s,/Gel \(25 g\)/);A.match(s,/Ở Goat Trail: ăn trái cây/);
+    A.match(s,/Đang lên dốccòn 1,0 km/);A.match(s,/Xuống dốc, cách 1,0 km65 m/);A.match(s,/Cần tối thiểu/);A.match(s,/Hiện tại, \d+ phút qua/);A.match(s,/1Goat TrailMón kèm/);A.match(s,/Gel \(25 g\)/);A.match(s,/Ở Goat Trail: ăn trái cây/);
     y.tap('tab','stn:st0');A.ok(y.w.document.getElementById('st0').open);y.tap('tab','map');A.match(y.text(),/Đoạn vừa qua/);A.match(y.text(),/Chạm vào hình/);
     y.tap('tab','main');y.g.err=1;y.g.pos=null;y.tap('live');A.match(y.text(),/Đang theo liên tục/);await new Promise(r=>setTimeout(r,15));A.match(y.text(),/tìm mục Safari/);A.equal(y.w.document.querySelector('.sw').getAttribute('aria-checked'),'false');
     const n=open(st+600);A.match(n.text(),/Chưa có vị trí/);A.match(n.text(),/Bấm một lần, bấm Cho phép/);n.tap('pick');n.w.document.getElementById('km').value='2';n.tap('useKm');n.tap('pick');n.tap('undo');A.match(n.hero(),/Chưa có vị trí/);
