@@ -1,0 +1,1 @@
+const r={width:"100%",height:48,padding:"0 14px",background:"var(--vt-bg)",border:"1px solid var(--vt-border-strong)",borderRadius:"var(--vt-r)",color:"var(--vt-ink)",fontSize:16,outline:"none"};export{r as s};

@@ -1,0 +1,37 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Vital, đo màn hình</title><style>body{font:12px/1.35 monospace;margin:8px;white-space:pre}#f{position:fixed;left:0;top:0;opacity:.01;pointer-events:none}iframe{border:0;position:absolute;left:0;top:0}</style></head><body><div id="o">đang đo</div><div id="f" aria-hidden="true"></div><script>
+// ?v=moi|cu&m=tab|app|nho&n=6  measures every screen: last item vs dock/nav/edge, first item vs top
+var q=new URLSearchParams(location.search),v=q.get('v')||'moi',m=q.get('m')||'tab',N=+q.get('n')||6,only=q.get('s');
+var M={tab:[390,675,47,34,765,1],app:[390,844,47,34,844,0],nho:[320,460,0,0,568,1],se:[375,667,20,0,667,0]}[m];
+var A='/train/sessions/new',P=[['/train'],['/train/workouts'],['/train/sessions'],['/train/exercises'],['/body'],['/nutrition'],['/nutrition/recipes'],['/nutrition/shop'],['/train/exercises/new'],['/train/exercises/e1'],['/train/workouts/new'],['/train/workouts/p1'],[A],['/train/sessions/s-2074'],['/train/sessions/s-2074/edit'],['/nutrition/recipes/new'],['/nutrition/recipes/r1'],['/nutrition/recipes/r1/edit'],['/nutrition/recipes/r1/cook'],
+[A,'live=6'],[A,'live=6','Log set'],[A,'live=17'],[A,'live=6','35'],[A,'live=6','Exercise options*2'],[A,'live=6','Add exercise'],[A,'live=6','Add exercise','kb=336'],[A,'live=6','Finish'],[A,'live=6','Finish;Complete'],
+['/train/workouts/p1','','Add exercise'],['/train/workouts/p1','','Edit targets for Rope'],['/train/workouts/p1','','Edit targets for Rope','kb=336'],['/train/workouts/p1','','Remove Lateral'],['/train/workouts/p1','','Delete plan'],['/train/workouts/new','','Add exercise'],['/train/workouts/new','','Add exercise','kb=336'],
+['/train/sessions/s-2074','','Save as plan'],['/train/sessions/s-2074','','Save as plan','kb=336'],['/train/exercises/e1','','Delete exercise'],['/body','','Log weight'],['/body','','Yesterday'],['/body','','To goal'],
+['/nutrition','','Add dinner'],['/nutrition','','Add dinner','kb=290'],['/nutrition','','Cơm gà'],['/nutrition','','Change daily'],['/nutrition','','P139'],
+['/train','empty=1'],['/train/workouts','empty=1'],['/train/sessions','empty=1'],['/train/exercises','empty=1'],['/body','empty=1'],['/nutrition','empty=1'],['/nutrition/recipes','empty=1'],['/nutrition/shop','empty=1'],[A,'empty=1'],['/train','signin=1'],['/train','live=6']];
+if(only)P=P.filter(function(p){return p.join('~').indexOf(only)>=0});
+var out=[],i=0;function S(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function vis(w,e){var r=e.getBoundingClientRect();if(!r.width||!r.height)return 0;var c=w.getComputedStyle(e);return c.visibility!=='hidden'&&c.display!=='none'}
+function name(e){return (e.getAttribute('aria-label')||e.textContent||e.placeholder||e.tagName).replace(/\s+/g,' ').trim().slice(0,28)}
+function measure(w){var d=w.document,H=w.innerHeight,all=[].slice.call(d.querySelectorAll('body *')).filter(function(e){return e.getClientRects().length});
+var cs=function(e){return w.getComputedStyle(e)},fixedUp=function(e,stop){for(;e&&e!==stop;e=e.parentElement)if(cs(e).position==='fixed')return e;return null};
+var sheet=all.filter(function(e){return cs(e).position==='fixed'&&+cs(e).zIndex>=50&&e.tagName!=='NAV'&&e.getBoundingClientRect().height>H*.25}).pop();
+var root=sheet||d.body,sc=all.filter(function(e){return root.contains(e)&&/auto|scroll/.test(cs(e).overflowY)&&e.getBoundingClientRect().height>60}).sort(function(a,b){return b.getBoundingClientRect().height-a.getBoundingClientRect().height});
+var s=sc[0];if(!s)s=root;s.scrollTop=0;
+var leaf=function(e){return /^(BUTTON|A|INPUT|TEXTAREA|SELECT|svg)$/.test(e.tagName)||[].some.call(e.childNodes,function(n){return n.nodeType===3&&n.textContent.trim()})};
+var items=all.filter(function(e){return s.contains(e)&&e!==s&&leaf(e)&&!fixedUp(e,s)&&!(e.closest('svg')&&e.tagName!=='svg')&&vis(w,e)});
+var top=1e9,te;items.forEach(function(e){var t=e.getBoundingClientRect().top;if(t<top){top=t;te=e}});
+var canScroll=s.scrollHeight-s.clientHeight;s.scrollTop=1e6;
+var bot=-1e9,be;items.forEach(function(e){if(!e.isConnected)return;var p=e;for(;p&&p!==s;p=p.parentElement)if(cs(p).position==='sticky')return;var b=e.getBoundingClientRect().bottom;if(b>bot){bot=b;be=e}});
+var lim=H,lw='mép dưới';if(!sheet)all.forEach(function(e){if(cs(e).position!=='fixed'||e===s||e.contains(s))return;var r=e.getBoundingClientRect();if(r.top>H*.4&&r.width>100&&r.top<lim){lim=r.top;lw=e.tagName==='NAV'?'thanh tab':'nút nổi'}});
+var gap=Math.round(lim-bot),r=s.getBoundingClientRect();
+return {gap:gap,last:be?name(be):'-',lw:lw,top:Math.round(top),first:te?name(te):'-',scroll:Math.round(canScroll),box:Math.round(r.top)+'-'+Math.round(r.bottom),sheet:!!sheet}}
+async function one(p,k){var e=document.createElement('iframe');e.style.width=M[0]+'px';e.style.height=M[1]+'px';
+var s='sat='+M[2]+'&sab='+M[3]+'&lvh='+M[4]+(M[5]?'&tab=1':'')+(p[1]?'&'+p[1]:'')+(p[2]?'&tap='+encodeURIComponent(p[2]):'')+(p[3]?'&'+p[3]:'');
+e.src=v+'/?'+s+'#'+p[0];document.getElementById('f').append(e);
+for(var t=0;t<120;t++){await S(100);try{if(e.contentWindow.__ready)break}catch(x){}}await S(500);
+var o;try{o=measure(e.contentWindow)}catch(x){o={err:String(x)}}
+out[k]=o.err?'ERR '+p.join(' ')+' '+o.err:(o.gap<8?'CHE  ':o.gap>150&&o.scroll>0?'THUA ':'ok   ')+('đáy '+o.gap).padEnd(9)+('đầu '+o.top).padEnd(9)+('cuộn '+o.scroll).padEnd(11)+('khung '+o.box).padEnd(15)+p.filter(Boolean).join(' ')+'  | cuối: '+o.last+' / '+o.lw+' | đầu: '+o.first+(o.sheet?' [sheet]':'');
+e.remove()}
+async function worker(){while(i<P.length){var k=i++;await one(P[k],k);document.getElementById('o').textContent='đang đo '+i+'/'+P.length}}
+Promise.all(Array.from({length:N},worker)).then(function(){document.getElementById('o').textContent='XONG '+v+' '+m+' '+M.join('x')+'\n'+out.join('\n')});
+</script></body></html>
