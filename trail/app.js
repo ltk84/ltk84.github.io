@@ -44,7 +44,7 @@ function addObs(o){
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function km(m,d){return (m/1000).toFixed(d===undefined?1:d).replace('.',',');}
 function clock(t){t=Math.round(t/60)*60;var d=new Date((practice()?t-new Date().getTimezoneOffset()*60:t+7*3600)*1000);return ('0'+d.getUTCHours()).slice(-2)+':'+('0'+d.getUTCMinutes()).slice(-2);}
-function dur(sec){var m=Math.round(Math.abs(sec)/60),h=Math.floor(m/60);if(h>=48)return Math.floor(h/24)+' ngày'+(h%24?' '+h%24+' giờ':'');return h?h+' giờ'+(m%60?' '+m%60+' phút':''):m+' phút';}
+function dur(sec){var m=Math.round(Math.abs(sec)/60),h=Math.floor(m/60);if(h>=48)return Math.floor(h/24)+' ngày';return h?h+' giờ'+(m%60?' '+m%60+' phút':''):m+' phút';}
 function short(sec){var m=Math.round(Math.abs(sec)/60),h=Math.floor(m/60);return h?h+'g'+('0'+m%60).slice(-2):m+'p';}
 function pace(p){if(!p||!isFinite(p))return '–';if(p>=5400)return 'hơn 90:00';var s=Math.round(p/5)*5;return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
 function pct(g){return Math.abs(g*100).toFixed(0)+'%';}
@@ -114,7 +114,7 @@ function map(F){
 
 /* ---------- main page ---------- */
 function top(F){
-  return '<div class="top"><p class="t"><b>'+(practice()?'Chạy thử':RACE.name)+'</b>'+(F.last&&(F.o.length>1)?' · km '+km(F.last.s)+' / '+km(R.total):'')+'</p><div><button type="button" class="link" data-a="theme">'+(night()?'Nền sáng':'Nền tối')+'</button><button type="button" class="link" data-a="setup">Cài đặt</button></div></div>';
+  return '<div class="top"><p class="t">'+(F.last&&F.o.length>1?'<b>Km '+km(F.last.s)+'</b> / '+km(R.total):'<b>'+(practice()?'Chạy thử':RACE.name)+'</b>')+'</p><div><button type="button" class="link" data-a="theme">'+(night()?'Nền sáng':'Nền tối')+'</button><button type="button" class="link" data-a="setup">Cài đặt</button></div></div>';
 }
 function demoBar(){return V.demo?'<div class="demo"><div class="row"><b>GIẢ LẬP: '+esc(V.demo.name)+'</b><button type="button" class="link" data-a="demoOff">Thoát</button></div><label class="row" for="demoMin"><span id="demoAt">'+demoAtText()+'</span></label><input type="range" id="demoMin" min="0" max="'+V.demo.max+'" step="5" value="'+V.demo.min+'"></div>':'';}
 function demoAtText(){return 'Kéo để xem lúc '+clock(now());}
@@ -218,7 +218,7 @@ function setup(){
 }
 function file(id,label,sub){return '<label class="btn file">'+label+(sub?'<small>'+sub+'</small>':'')+'<input type="file" id="'+id+'"></label>';}
 var OFFLINE={checking:'Đang lưu trang để dùng khi mất sóng.',ready:'Trang đã lưu trên máy, mở được khi mất sóng.',no:'Trình duyệt này chưa lưu được trang để dùng khi mất sóng. Thử mở bằng Safari rồi thêm vào màn hình chính.'};
-var DEMOS=[{name:'Đi khoẻ',sub:'Qua mọi cổng khá sớm',k:.7},{name:'Sát giờ ở Gan Reo',sub:'Tới cổng gắt nhất chỉ sớm vài phút',k:.86},{name:'Đuối dần',sub:'Trễ cut-off nếu không nhanh lên',k:.98},{name:'Nghỉ lâu ở Lam Ha',sub:'Dừng 40 phút ở km 22,8',k:.78,stop:2400,at:22800}];
+var DEMOS=[{name:'Đi khoẻ',sub:'Qua mọi cổng khá sớm',k:.7},{name:'Sát giờ ở Gan Reo',sub:'Tới cổng gắt nhất chỉ sớm vài phút',k:.885},{name:'Đuối dần',sub:'Trễ cut-off nếu không nhanh lên',k:.98},{name:'Nghỉ lâu ở Lam Ha',sub:'Dừng 40 phút ở km 22,8',k:.78,stop:2400,at:22800}];
 function demoAt(d,sec){ // where the made-up runner is
   var r=d.r,b=d.stop?d.k*T.ref(r,0,d.at):Infinity;
   if(sec>b)sec=sec<b+d.stop?b:sec-d.stop;

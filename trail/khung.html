@@ -1,9 +1,9 @@
 <!DOCTYPE html><html lang="vi"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Khung xem</title>
-<style>body{margin:0;background:#8b9390;display:flex}figure{margin:14px}iframe{width:390px;height:675px;border:0;background:#fff;display:block}figcaption{font:600 15px sans-serif;margin-bottom:6px}</style><body><script>
+<style>body{margin:0;background:#8b9390;display:flex}figure{margin:14px 9px}figure{width:390px;overflow:hidden;flex:none}iframe{width:405px;height:675px;border:0;background:#fff;display:block}figcaption{font:600 15px sans-serif;margin-bottom:6px}</style><body><script>
 // ?f=demo,minute,theme,scroll,taps|... taps joined with +
 var sleep=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
 (async function(){var h=+(new URLSearchParams(location.search).get('h')||675);
-for(const s of new URLSearchParams(location.search).get('f').split('|')){const[d,m,t,y,taps]=s.split(',');
+for(const s of new URLSearchParams(location.hash.slice(1)).get('f').split('|')){const[d,m,t,y,taps]=s.split(',');
 const f=document.createElement('figure');f.innerHTML='<iframe src="./" style="height:'+h+'px"></iframe>';document.body.append(f);const i=f.firstChild;await new Promise(r=>i.onload=r);await sleep(300);const w=i.contentWindow,D=w.document,tap=(a,v)=>{const b=[...D.querySelectorAll('[data-a="'+a+'"]')].find(x=>v===undefined||x.getAttribute('data-v')===v);if(b)b.click()};
 if(d!==''){tap('setup');tap('demo',d);const r=D.getElementById('demoMin');if(m){r.value=m;r.dispatchEvent(new w.Event('input',{bubbles:true}))}await sleep(150)}
 if(t){const n=()=>D.documentElement.className==='night';if((t==='night')!==n())tap('theme')}
