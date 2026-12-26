@@ -239,7 +239,7 @@ function todoCount(){var n=0,a=0;INFO.todo.forEach(function(g){g.items.forEach(f
 function upcoming(t){ // x[4]: listed, but the countdown skips it for the last day
   var o=null;INFO.schedule.forEach(function(d){d.items.forEach(function(x){if(!o&&!x[4]&&(x[1]||x[0])>t)o={d:d.day,x:x};});});return o;}
 function keep(){ // iPhone keeps Safari and the Home Screen page apart, and Safari may clear a page unused for 7 days
-  if(KEY===TRIAL)return '<div class="box"><p><b>Đây là bản thử của màn hình lúc chạy.</b> Tick và nhập món ở bản chính nhé, những gì lưu ở đây không sang bên đó.</p><a class="btn" href="../trail/">Mở bản chính</a></div>';
+  if(KEY===TRIAL)return '<div class="box"><p><b>Đây là bản thử của màn hình lúc chạy.</b> Đồ bắt buộc và đồ ăn thì tick và nhập ở bản chính nhé.</p><a class="btn" href="../trail/">Mở bản chính</a></div>';
   if(navigator.standalone!==false||V.demo||!pre(Date.now()/1000))return '';
   return '<div class="box"><p><b>Thêm Cairn vào màn hình chính trước khi tick hay nhập món.</b></p><p class="small">Bấm nút Chia sẻ của Safari, chọn thêm vào màn hình chính, rồi mở từ đó một lần khi có mạng. Những gì lưu trong Safari không sang bên đó, và Safari có thể tự xoá nếu lâu không mở.</p></div>';
 }
