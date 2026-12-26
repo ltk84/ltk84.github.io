@@ -43,7 +43,7 @@ function gauge(now,f,cut,clock){
   function lab(x,t,y,cls){var half=t.length*3.6;return '<text x="'+n1(Math.max(half,Math.min(w-half,x)))+'" y="'+y+'" text-anchor="middle"'+(cls?' class="'+cls+'"':'')+'>'+t+'</text>';}
   return '<svg class="gauge" viewBox="0 0 '+w+' 58" role="img" aria-label="Dự kiến tới '+clock(f.eta)+', cut-off '+clock(cut)+'"><rect x="0" y="26" width="'+w+'" height="8" rx="4" fill="currentColor" opacity=".25"/><rect x="'+n1(a)+'" y="22" width="'+n1(Math.max(4,b-a))+'" height="16" rx="4" fill="currentColor" opacity=".38"/><rect x="0" y="26" width="'+n1(e)+'" height="8" rx="4" fill="currentColor"/><circle cx="'+n1(e)+'" cy="30" r="8" fill="currentColor"/>'+
     '<path d="M'+n1(c)+' 42V8l'+(c>w-20?-14:14)+' 5l'+(c>w-20?14:-14)+' 5" fill="currentColor" stroke="currentColor" stroke-width="2.5"/>'+
-    lab(c-(c>w-20?0:0)-(c>120?44:-50),'cut-off '+clock(cut),14)+lab(e,'tới '+clock(f.eta),55,'b')+(e>92?'<text x="0" y="55">'+clock(now)+'</text>':'')+'</svg>';
+    lab(c-(c>w-20?60:c>120?44:-50),'cut-off '+clock(cut),14)+lab(e,'tới '+clock(f.eta),55,'b')+(e>92?'<text x="0" y="55">'+clock(now)+'</text>':'')+'</svg>';
 }
 
 /* one bottle per leg: solid is the low end, faint the high end */

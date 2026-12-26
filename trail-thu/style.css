@@ -157,3 +157,4 @@ main.gear .seg{margin-top:16px}
 button:focus-visible,input:focus-visible,summary:focus-visible,.file:focus-within{outline:3px solid var(--tight);outline-offset:2px}
 button:disabled{opacity:.6}
 .small+.cnt{margin-top:10px}
+.scene text{paint-order:stroke;stroke:rgba(5,38,29,.6);stroke-width:3px;stroke-linejoin:round}
