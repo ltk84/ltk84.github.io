@@ -44,6 +44,7 @@ function addObs(o){
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function km(m,d){return (m/1000).toFixed(d===undefined?1:d).replace('.',',');}
 function clock(t){t=Math.round(t/60)*60;var d=new Date((practice()?t-new Date().getTimezoneOffset()*60:t+7*3600)*1000);return ('0'+d.getUTCHours()).slice(-2)+':'+('0'+d.getUTCMinutes()).slice(-2);}
+function until(t,to){var d=Math.floor((to+25200)/86400)-Math.floor((t+25200)/86400);return d>1?d+' ngày':dur(to-t);} // days as on a calendar in Vietnam
 function dur(sec){var m=Math.round(Math.abs(sec)/60),h=Math.floor(m/60);if(h>=48)return Math.floor(h/24)+' ngày';return h?h+' giờ'+(m%60?' '+m%60+' phút':''):m+' phút';}
 function short(sec){var m=Math.round(Math.abs(sec)/60),h=Math.floor(m/60);return h?h+'g'+('0'+m%60).slice(-2):m+'p';}
 function pace(p){if(!p||!isFinite(p))return '–';if(p>=5400)return 'hơn 90:00';var s=Math.round(p/5)*5;return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
@@ -127,7 +128,7 @@ function main(){
   h+=stations(F,t);
   if(F.next&&F.kinds&&F.q>0&&!pre(t)){
     var k=F.kinds,n=[['up','Lên dốc',.13],['flat','Thoai thoải',.03],['down','Xuống dốc',-.13]].filter(function(x){return k[x[0]];});
-    h+='<h2>Pace tối thiểu tới '+F.next.g.name+'</h2><div class="tri">'+n.map(function(x){return '<div>'+ART.wedge(x[2])+'<p class="lab">'+x[1]+', '+km(k[x[0]].m)+' km</p><p class="v3">'+pace(k[x[0]].pace)+'</p></div>';}).join('')+'</div><p class="small">Pace lúc đang di chuyển. Trang đã chừa sẵn khoảng 5% thời gian để dừng nghỉ.</p>';
+    h+='<h2>Pace tối thiểu tới '+F.next.g.name+'</h2><div class="tri">'+n.map(function(x){return '<div>'+ART.wedge(x[2])+'<p class="lab">'+x[1]+'<br>'+km(k[x[0]].m)+' km</p><p class="v3">'+pace(k[x[0]].pace)+'</p></div>';}).join('')+'</div><p class="small">Pace lúc đang di chuyển. Trang đã chừa sẵn khoảng 5% thời gian để dừng nghỉ.</p>';
   }
   if(!pre(t))h+=recent(F);
   if(!V.demo&&R.start&&t>=R.start&&!F.done)h+=btn('live',V.live?'Đang theo liên tục, bấm để tắt':'Theo liên tục','Chỉ chạy khi màn hình mở, tốn pin hơn');
@@ -142,7 +143,7 @@ function hero(F,t){
   var title=F.last&&F.o.length>1?'<b>Km '+km(F.last.s)+'</b> / '+km(R.total):'<b>'+(practice()?'Chạy thử':RACE.name)+'</b>';
   function box(c,k,n,s,g){return '<div class="hero '+c+'">'+top(title)+'<p class="k">'+k+'</p><p class="n'+(n.length>17?' long':'')+'">'+big(n)+'</p>'+(g||'')+(s?'<p class="s">'+s+'</p>':'')+'</div><div class="stage">'+stage(F,t,196)+'</div>'+peekRow(F);}
   if(practice()&&!R.start)return box('','Route thử '+km(R.total)+' km, lên '+Math.round(R.up[R.up.length-1])+' m','Sẵn sàng','Mục tiêu xong trong '+dur(S.practice.target)+'. Bấm Bắt đầu khi xuất phát.');
-  if(t<R.start)return '<div class="stage sky"><div class="over hero">'+top(title)+'<p class="n">'+big('Còn '+dur(R.start-t))+'</p><p class="s">Xuất phát '+clock(R.start)+' thứ Bảy 9/1, wave '+(S.wave==='A'?1:2)+'</p></div>'+stage(F,t,330,176)+'</div>'+peekRow(F);
+  if(t<R.start)return '<div class="stage sky"><div class="over hero">'+top(title)+'<p class="n">'+big('Còn '+until(t,R.start))+'</p><p class="s">Xuất phát '+clock(R.start)+' thứ Bảy 9/1, wave '+(S.wave==='A'?1:2)+'</p></div>'+stage(F,t,330,176)+'</div>'+peekRow(F);
   if(F.done)return box('ok','Đã tới cuối route',dur(F.last.t-R.start),practice()?'Xong buổi thử.':'Chúc mừng, bạn đã về đích.');
   if(!F.next)return box('ok','Đã qua hết cut-off','Còn '+km(R.total-F.last.s)+' km','');
   var x=F.next,g=x.g,late=t>g.cut;
@@ -208,9 +209,9 @@ function fuelNow(F){
   var L=legs(F),i=curLeg(L);if(i<0)return '';var l=L[i],p=packed(i);
   return '<button type="button" class="go fuel" data-a="tab" data-v="food">'+I('eat')+'<span><span class="gt">Tới '+l.to+': ăn '+r5(l.rest*30)+' đến '+r5(l.rest*50)+' g carb</span><span class="small">'+(p?'Đã xếp cho chặng này: '+p+'. ':'')+'Uống theo khát, chừa khoảng '+lit(Math.max(.2,l.rest*.45))+' L cho quãng còn lại.</span></span></button>';
 }
+function asRace(f){return function(v){var m=S.mode,r0=R,o;S.mode='race';R=route();try{o=f(v);}finally{S.mode=m;R=r0;}return o;};} // these tabs are about the race, also while practising
 function food(){
-  if(!R)return '<div class="hero">'+top('<b>Ăn uống</b>')+'<p class="n long">Cần một route</p></div>';
-  var F=facts(),L=legs(F),c=curLeg(L),all=L.reduce(function(s,l){return s+l.h;},0),st=practice()?[]:INFO.stations,h='';
+  var F=facts(),L=legs(F),c=curLeg(L),all=L.reduce(function(s,l){return s+l.h;},0),st=INFO.stations,h='';
   h+='<div class="hero">'+top('<b>Ăn uống</b>');
   if(c>=0)h+='<p class="k">Chặng '+(c+1)+', tới '+L[c].to+' lúc '+clock(L[c].t1)+'</p><p class="n">'+big(r5(L[c].rest*30)+' đến '+r5(L[c].rest*50)+' g')+'</p><p class="s">carb cho quãng còn lại, chia nhỏ mỗi 20 đến 30 phút.</p>';
   else h+='<p class="n">'+big('30 đến 50 g')+'</p><p class="s">carb mỗi giờ. Cả giải khoảng '+Math.round(all)+' giờ, tức '+r5(all*30)+' đến '+r5(all*50)+' g.</p>';
@@ -264,9 +265,9 @@ function gear(){
 /* ---------- race tab ---------- */
 function info(){
   var t=now(),e=upcoming(t),h='<div class="hero">'+top('<b>'+RACE.name+'</b>');
-  if(e)h+='<p class="k">'+e.x[2]+'</p><p class="n">'+big((t<e.x[0]?'Còn '+dur(e.x[0]-t):'Đang diễn ra'))+'</p><p class="s">'+e.d+', '+clock(e.x[0])+(e.x[1]?' đến '+clock(e.x[1]):'')+'. '+e.x[3]+'</p>';
+  if(e)h+='<p class="k">'+e.x[2]+'</p><p class="n">'+big((t<e.x[0]?'Còn '+until(t,e.x[0]):'Đang diễn ra'))+'</p><p class="s">'+e.d+', '+clock(e.x[0])+(e.x[1]?' đến '+clock(e.x[1]):'')+'. '+e.x[3]+'</p>';
   else h+='<p class="n long">Giải đã kết thúc</p>';
-  var keep=S.mode,r0=R;S.mode='race';R=route();h+=map(facts(),true)+'<p class="cap">Lâm Viên đến Clay Tunnel (Đường hầm điêu khắc), 54,3 km, lên 3.049 m</p></div>';S.mode=keep;R=r0;
+  h+=map(facts(),true)+'<p class="cap">Lâm Viên đến Clay Tunnel (Đường hầm điêu khắc), 54,3 km, lên 3.049 m</p></div>';
   h+='<h2>Lịch</h2>';
   INFO.schedule.forEach(function(d){h+='<h3>'+d.day+'</h3><div class="sch">'+d.items.map(function(x){var end=x[1]||x[0];return '<div class="'+(end<t?'past':e&&e.x===x?'now':'')+'"><p class="hh">'+clock(x[0])+(x[1]?'<small>'+clock(x[1])+'</small>':'')+'</p><p><strong>'+x[2]+'</strong>'+(x[3]?'<small>'+x[3]+'</small>':'')+'</p></div>';}).join('')+'</div>';});
   INFO.notes.forEach(function(n){var id='nt'+n.id;h+='<details class="nt" id="'+id+'"'+(V.open[id]?' open':'')+'><summary>'+n.title+'</summary><ul>'+n.lines.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul><p class="small">'+n.src+'</p></details>';});
@@ -375,7 +376,7 @@ function draw(){
   document.body.className=(b?'act':'')+(tab?' tabs':'');
   $bar.innerHTML=(b?'<div class="in">'+b+'</div>':'')+(tab?'<nav>'+TABS.map(function(x){return '<button type="button" data-a="tab" data-v="'+x[0]+'"'+(V.page===x[0]?' aria-current="page"':'')+'>'+I(x[1])+x[2]+'</button>';}).join('')+'</nav>':'');
 }
-var PAGES={pick:pick,setup:setup,food:food,gear:gear,info:info},TABS=[['main','run','Chạy'],['food','eat','Ăn uống'],['gear','pack','Chuẩn bị'],['info','race','Giải']];
+var PAGES={pick:pick,setup:setup,food:asRace(food),gear:gear,info:asRace(info)},TABS=[['main','run','Chạy'],['food','eat','Ăn uống'],['gear','pack','Chuẩn bị'],['info','race','Giải']];
 function stay(){var y=window.pageYOffset;draw();window.scrollTo(0,y);}
 function go(p){V.page=p;V.sure=false;draw();window.scrollTo(0,0);}
 function used(id){var u=0;for(var i in S.plan)u+=S.plan[i][id]||0;return u;}
@@ -399,10 +400,9 @@ var ACT={
   },
   qty:function(v){v=v.split(':');S.food=S.food.filter(function(f){if(f.id===v[0])f.q=Math.min(99,f.q+(+v[1]));return f.q>0;});trim();save();stay();},
   put:function(v){v=v.split(':');var p=S.plan[v[0]]=S.plan[v[0]]||{},f=S.food.filter(function(x){return x.id===v[1];})[0],n=Math.max(0,(p[v[1]]||0)+(+v[2]));if(+v[2]>0&&used(v[1])>=f.q)f.q=n+used(v[1])-(p[v[1]]||0);p[v[1]]=n;V.open['lg'+v[0]]=true;save();stay();},
-  share:function(){ // each piece goes to the leg that is furthest from its middle need
+  share:asRace(function(){ // each piece goes to the leg that is furthest from its middle need
     var L=legs(facts()),has=L.map(function(){return 0;});S.plan={};
-    S.food.slice().sort(function(a,b){return b.c-a.c;}).forEach(function(f){for(var n=0;n<f.q;n++){var b=0,w=-1e9;L.forEach(function(l,i){var d=l.h*40-has[i];if(!l.past&&d>w){w=d;b=i;}});if(f.c>0&&w<=0)return;if(!f.c){b=n%L.length;}has[b]+=f.c;S.plan[b]=S.plan[b]||{};S.plan[b][f.id]=(S.plan[b][f.id]||0)+1;}});save();stay();
-  },setup:function(){V.msg=null;go('setup');},pick:function(){V.msg=null;V.ask=null;go('pick');},
+    S.food.slice().sort(function(a,b){return b.c-a.c;}).forEach(function(f){for(var n=0;n<f.q;n++){var b=0,w=-1e9;L.forEach(function(l,i){var d=l.h*40-has[i];if(!l.past&&d>w){w=d;b=i;}});if(f.c>0&&w<=0)return;if(!f.c){b=n%L.length;}has[b]+=f.c;S.plan[b]=S.plan[b]||{};S.plan[b][f.id]=(S.plan[b][f.id]||0)+1;}});save();}),setup:function(){V.msg=null;go('setup');},pick:function(){V.msg=null;V.ask=null;go('pick');},
   theme:function(){S.theme=night()?'day':'night';save();draw();},
   fix:fix,clear:function(){V.msg=null;V.ask=null;draw();},zoom:function(){V.zoom=!V.zoom;draw();},
   choose:function(v){addObs({t:V.ask.t,s:Math.round(+v),src:'gps'});V.ask=null;draw();},
@@ -455,8 +455,8 @@ function take(id,name,text){
 document.addEventListener('toggle',function(e){var d=e.target;if(d.id&&d.tagName==='DETAILS')V.open[d.id]=d.open;},true);
 function peek(e){ // finger on the picture: height, slope and time there
   var v=e.target;while(v&&v.getAttribute&&v.getAttribute('class')!=='scene')v=v.parentNode;if(!v||!v.getBoundingClientRect||!R||!V.view)return;
-  var b=v.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX)-b.left,u=Math.max(0,Math.min(1,x/b.width)),s=V.view[0]+(V.view[1]-V.view[0])*u,F=facts(),t=now(),out=document.getElementById('peek'),l=document.getElementById('pk'),g=T.slope(R,s-100,s+100),w='';
-  if(!out||!l)return;l.setAttribute('x1',u*390);l.setAttribute('x2',u*390);l.setAttribute('visibility','visible');
+  var b=v.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX)-b.left,u=Math.max(0,Math.min(1,x/b.width*ART.W/ART.WR)),s=V.view[0]+(V.view[1]-V.view[0])*u,F=facts(),t=now(),out=document.getElementById('peek'),l=document.getElementById('pk'),g=T.slope(R,s-100,s+100),w='';
+  if(!out||!l)return;l.setAttribute('x1',u*ART.WR);l.setAttribute('x2',u*ART.WR);l.setAttribute('visibility','visible');
   if(pre(t)){if(R.start)w=', khoảng '+clock(R.start+S.k*T.ref(R,0,s));}else if(F.est&&s>F.last.s)w=', khoảng '+clock(F.last.t+F.est.k*T.ref(R,F.last.s,s));
   out.innerHTML='<b>Km '+km(s)+'</b>, cao '+thou(T.at(R.ele,s))+' m, '+(T.kind(g)==='up'?'lên '+pct(g):T.kind(g)==='down'?'xuống '+pct(g):'thoai thoải')+w;
 }

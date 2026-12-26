@@ -57,7 +57,7 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
   // both cut-off tables
   let z=open(st-86400);A.match(z.text(),/bảng giờ trên web ghi 13:00, sổ tay giải ghi 14:00/);z.tap('setup');z.tap('late','1');z.tap('home');A.match(z.text(),/cut-off 14:00/);
   // finger on the picture
-  {const v=z.w.document.querySelector('.scene');v.getBoundingClientRect=()=>({left:0,width:390});const e=new z.w.MouseEvent('mousedown',{bubbles:true,clientX:195});v.dispatchEvent(e);console.log(z.w.document.getElementById('peek').textContent);A.match(z.text(),/Km 27,[12], cao/)}
+  {const v=z.w.document.querySelector('.scene');v.getBoundingClientRect=()=>({left:0,width:390});const e=new z.w.MouseEvent('mousedown',{bubbles:true,clientX:195});v.dispatchEvent(e);console.log(z.w.document.getElementById('peek').textContent);A.match(z.text(),/Km 28,3, cao/)}
   // the trial page keeps its own data and starts from the live page's
   {const y=open(st-86400,olds,0,'https://x.test/trail-thu/');y.tap('tab','gear');y.tap('tick','g.phone');A.equal(y.store(),olds);A.equal(JSON.parse(y.w.localStorage.getItem('trail-thu.v1')).wave,'B')}
   for(const x of [p,b,m,r])A.ok(!/NaN|undefined|Infinity|—/.test(x.text()),x.text());
