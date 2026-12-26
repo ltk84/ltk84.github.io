@@ -1,1 +1,0 @@
-import{j as r}from"./index-Kj6sqCAs.js";import{E as t}from"./ExerciseForm-DYK3ffDY.js";import"./mutations-BMxGOGPh.js";import"./useMutation-BqMVKlDL.js";import"./BodyMap-CAsG8XCT.js";import"./PageTopBar-DjpjBVzj.js";import"./chevron-left-n0sxMVo7.js";function x(){return r.jsx(t,{mode:"create"})}export{x as default};
