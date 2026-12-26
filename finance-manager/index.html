@@ -421,16 +421,14 @@ input,select,textarea{font-family:var(--sans);font-size:15px}
 
 /* ---------- Budget ---------- */
 .budtable{padding:4px 18px 14px}
-.bud-cols{display:grid;grid-template-columns:1fr 160px 92px;gap:10px;padding:12px 8px 8px;border-bottom:1px solid var(--line)}
+.bud-cols{display:grid;grid-template-columns:1fr 160px 92px;gap:10px;padding:12px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:5px}
 .bud-cols span{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);font-weight:600}
 .bud-cols .r{text-align:right}
 /* A tinted band, not a 2px pine rule: the rule under every group read as a
    heavier divider than the one under the column heads. */
 .bgrp-head{display:grid;grid-template-columns:1fr 160px 92px;gap:10px;align-items:center;
-  padding:10px 8px;border-bottom:1px solid var(--line-soft);cursor:pointer}
-.bgrp-head:hover{background:var(--wash-2)}
+  padding:10px 8px;cursor:pointer}
 .bgrp-name{display:flex;align-items:center;gap:8px;min-width:0}
-.bgrp-name .caret{width:10px;flex:none;font-size:9px;color:var(--ink-soft);font-style:normal}
 .bgrp-name b{font-weight:700;font-size:14.5px}
 .bgrp-name .meta{font-size:11px;color:var(--brass);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .bgrp-head .num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:500;white-space:nowrap}
@@ -444,8 +442,7 @@ input,select,textarea{font-family:var(--sans);font-size:15px}
 .benv-actions{display:flex;justify-content:flex-end;gap:4px}
 .benv-actions .sq{border-color:transparent;background:transparent;color:var(--mute)}
 /* Income rows: just what came in */
-.binc{display:grid;grid-template-columns:1fr 160px 92px;gap:10px;align-items:center;padding:9px 8px;border-bottom:1px solid var(--line-soft);cursor:pointer}
-.binc:hover{background:var(--wash)}
+.binc{display:grid;grid-template-columns:1fr 160px 92px;gap:10px;align-items:center;padding:9px 8px;cursor:pointer}
 .binc .num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13.5px;font-weight:500;white-space:nowrap}
 .binc .num.zero{color:var(--mute);font-weight:400}
 .sq{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;border:1px solid var(--line);background:#fff;color:var(--ink-soft)}
@@ -529,10 +526,10 @@ input,select,textarea{font-family:var(--sans);font-size:15px}
 
 /* ---------- Debts ---------- */
 .tag.debt{background:#E8EEF5;color:#4A6C8C}
-.dlist .rp-chead{margin-bottom:2px}
+.dlist{padding-left:8px;padding-right:8px}
+.dlist .rp-chead{margin:0 10px 6px}
 .dlist.done{opacity:.75}
-.debt-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 13px;width:100%;padding:13px 0;border:none;border-bottom:1px solid var(--line-soft);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
-.debt-row:hover{background:var(--wash)}
+.debt-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 13px;width:100%;padding:13px 10px;border:none;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .debt-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .debt-title{display:block;min-width:0}
 .debt-title b{font-size:15.5px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
@@ -552,7 +549,6 @@ input,select,textarea{font-family:var(--sans);font-size:15px}
 .dcoins small{font-size:12.5px;color:var(--on-pine);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .dmore{font-size:14px;font-weight:700;color:var(--on-pine);align-self:center}
 .av{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-weight:800;letter-spacing:-.01em;font-family:var(--sans)}
-.debt-row:last-child{border-bottom:none}
 .debt-note b.stale{color:var(--brass);background:var(--brass-soft);border-radius:99px;padding:1px 9px;font-weight:600}
 /* Person sheet */
 .ps-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
@@ -596,6 +592,18 @@ input,select,textarea{font-family:var(--sans);font-size:15px}
 .space-switch{display:flex;align-items:center;gap:6px}
 .space-switch select{padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:13px;font-weight:600;color:var(--pine)}
 
+
+/* ---------- Rows you can press inside a card ---------- */
+/* The highlight is rounded like the card. The line between two rows belongs to
+   the lower one, so a lit row can drop both the line above it (its own) and the
+   line below it (the next row's): no straight line runs along a rounded edge.
+   Only colors change, so nothing moves under the pointer. */
+.bgrp-head,.binc,.debt-row,.budtable .led-foot{border-top:1px solid var(--line-soft)}
+.budtable .led-foot{padding-left:8px;padding-right:8px}
+.bud-cols+.bgrp-head,.rp-chead+.debt-row{border-top-color:transparent}
+.bgrp-head:hover,.binc:hover,.debt-row:hover{background:var(--wash-2);border-radius:12px;border-top-color:transparent}
+.debt-row:hover .dbar{background:var(--line)}   /* or the empty part of the bar melts into the highlight */
+.budtable .bgrp-head:hover+*,.budtable .binc:hover+*,.debt-row:hover+.debt-row{border-top-color:transparent}
 
 /* ---------- Unified 36px toolbar ---------- */
 .topbar .actions{display:flex;align-items:center;gap:12px;flex:none}
@@ -911,17 +919,17 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px!important;back
   .env-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 12px 14px}
   .env{padding:11px 11px}
   .bud-add .btn{flex:1}
-  .budtable{padding:0 14px 8px}
+  .budtable{padding:6px 14px 8px}
   .bud-cols{display:none}
   .bgrp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;
-    padding:10px 2px;border-top:1px solid var(--line-soft);border-bottom:none}
-  .bgrp-head:first-child{border-top:none}
+    margin:0 -8px;padding:10px 8px}
+  .budtable .led-foot{margin:0 -8px;padding:8px 8px 0}
   .bgrp-name{flex:1}
   .bgrp-head .mini{display:none}
   .bgrp-head .num{font-size:12.5px;font-weight:600}
   .bgrp-head .benv-actions{gap:12px;align-items:center}
   .bgrp-head .sq{width:30px;height:30px;border-radius:8px;border-color:var(--line);background:#fff}
-  .binc{display:flex;align-items:center;gap:12px;padding:10px 2px;min-height:54px}
+  .binc{display:flex;align-items:center;gap:12px;margin:0 -8px;padding:10px 8px;min-height:54px}
   .binc .benv-title{flex:1}
   .binc .num{font-size:15px}
   .binc .benv-actions{display:none}
@@ -3363,9 +3371,10 @@ function paintBudget() {
     const flow = c => c.is_system ? (incomeBy[c.id]||0) - (spentBy[c.id]||0) : (incomeBy[c.id]||0);
     const gs = list.reduce((s,c) => s + flow(c), 0);
     const open = !!S.budOpen[g.id];
-    return `<div>
-      <div class="bgrp-head inc" data-gt="${g.id}">
-        <span class="bgrp-name"><i class="caret">${open?"▼":"▶"}</i><b>${esc(g.name)}</b>${S.activeSpace === "all" && S.spaces.length > 1 ? `<span class="sp-tag"><i style="background:${spaceColor(g.space_id)}"></i>${esc(spaceName(g.space_id))}</span>` : ""}</span>
+    /* no wrapper: a lit row has to reach the row after it, also in the next group */
+    return `
+      <div class="bgrp-head inc${open ? " open" : ""}" data-gt="${g.id}">
+        <span class="bgrp-name">${RP_CHEV}<b>${esc(g.name)}</b>${S.activeSpace === "all" && S.spaces.length > 1 ? `<span class="sp-tag"><i style="background:${spaceColor(g.space_id)}"></i>${esc(spaceName(g.space_id))}</span>` : ""}</span>
         <span class="num ${gs>0?"pos":gs<0?"neg":"soft"}">${fmt(gs,cur)}</span>
         <span class="benv-actions"><button class="mini" data-gadd="${g.id}" title="Add an income source">+</button><button class="sq" data-gmenu="${g.id}" data-menu-id="g${g.id}" title="Group actions">${MK.dots}</button></span>
       </div>
@@ -3375,8 +3384,7 @@ function paintBudget() {
           <div class="benv-title"><b>${esc(c.name)}</b>${c.is_system?'<span class="pillmini">built-in</span>':""}</div>
           <span class="num ${got>0?"pos":got<0?"neg":"zero"}">${fmt(got,cur)}</span>
           <span class="benv-actions"><button class="sq" data-cmenu="${c.id}" data-menu-id="c${c.id}" title="Source actions">${MK.dots}</button></span>
-        </div>`; }).join("") : ""}
-    </div>`;
+        </div>`; }).join("") : ""}`;
   };
 
   /* Three pills spelling out the fill modes have become one menu: they were
