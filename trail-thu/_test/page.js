@@ -24,11 +24,11 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
   let b=open(st+335*60,p.store());{const n=x=>x.w.document.querySelector('.hero .n').textContent;A.equal(n(b),n(p));}
   // no GPS: refused, then by hand
   b.g.err=1;b.g.pos=null;b.tap('fix');await new Promise(r=>setTimeout(r,15));A.match(b.text(),/chưa được phép/);b.set(st+400*60);b.tap('pick');b.w.document.getElementById('km').value='29,8';b.tap('useKm');console.log('hand:',b.hero());A.match(b.hero(),/Elephant Hill/);
-  b.tap('undo');A.doesNotMatch(b.hero(),/Elephant Hill/);
+  b.tap('tab','map');b.tap('undo');b.tap('tab','main');A.doesNotMatch(b.hero(),/Elephant Hill/);
   // off the route
   await b.fix([11.84,108.39],10);A.match(b.text(),/đang cách route/);
   // Maple Leaf on the way back after a long silence
-  let m=open(st+900*60,JSON.stringify({obs:{race:[{t:st+720*60,s:43300,src:'hand'}],practice:[]}}));await m.fix([C.gates[6].lat,C.gates[6].lon],20);console.log('back at Maple:',m.hero());A.match(m.hero(),/về đích/);
+  let m=open(st+900*60,JSON.stringify({obs:{race:[{t:st+720*60,s:43300,src:'hand'}],practice:[]}}));await m.fix([C.gates[6].lat,C.gates[6].lon],20);console.log('back at Maple:',m.hero());A.match(m.hero(),/về đích/i);
   let y=open(st+500*60);await y.fix([C.gates[1].lat,C.gates[1].lon],20);console.log('first fix ever at Maple:',y.w.document.querySelector('.box')?y.w.document.querySelector('.box').textContent:y.hero());
   // GPX of the race, a wrong one, junk
   let r=open(st-86400);r.tap('setup');await r.file('gpxRace','50k.gpx',gpx(dense));console.log(r.w.document.querySelector('.box').textContent);A.match(r.text(),/Đang dùng file GPX đã nạp/);
@@ -43,7 +43,7 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
   // demos
   for(let i=0;i<4;i++){const d=open(st-86400);d.tap('setup');d.tap('demo',i);console.log('demo',i,d.hero());const s=d.w.document.getElementById('demoMin');for(const v of[0,5,300,600,+s.max]){s.value=v;s.dispatchEvent(new d.w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,25));A.ok(!/NaN|undefined|Infinity/.test(d.text()),'bad text '+i+' '+v+d.text())}A.equal(JSON.parse(d.store()||'{"obs":{"race":[]}}').obs.race.length,0)}
   // the four tabs, before and during the race
-  const every=(q,re)=>{for(const v of['food','gear','info','main']){q.tap('tab',v);const s=q.text();A.ok(s.length>300,v);A.ok(!/NaN|undefined|Infinity|—/.test(s),v+s);A.ok(!/Lâm(?! Viên| Đồng)|Tân/.test(s),v+' names a person: '+(s.match(/.{20}(Lâm(?! Viên| Đồng)|Tân).{10}/)||[])[0])}};
+  const every=q=>{for(const v of['food','gear','info','main','stn','map'].filter(v=>q.w.document.querySelector('[data-a=tab][data-v='+v+']'))){q.tap('tab',v);const s=q.text();A.ok(s.length>300,v);A.ok(!/NaN|undefined|Infinity|—/.test(s),v+s);A.ok(!/Lâm(?! Viên| Đồng)|Tân/.test(s),v+' names a person: '+(s.match(/.{20}(Lâm(?! Viên| Đồng)|Tân).{10}/)||[])[0])}};
   const olds=JSON.stringify({wave:'B',late:true,k:.9,obs:{race:[{t:st+60*60,s:6000,src:'gps'}],practice:[]}});
   let g=open(st-5*86400,olds);every(g);A.match(g.text(),/0\/17/);
   g.tap('tab','gear');for(const k of['g.phone','g.lamp','g.tights'])g.tap('tick',k);A.match(g.hero(),/2\/17/);g.tap('seg','todo');g.tap('tick','t.bib');A.match(g.hero(),/1\/13/);
@@ -52,7 +52,7 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
   put('Gel <b>A</b>','25','50','8');put('Bánh gạo','40,5','','4');A.equal(g.w.document.querySelectorAll('.cnt b b').length,0);g.tap('share');A.match(g.text(),/đã xếp 8(?!\d)/);
   let q1=JSON.parse(g.store()),sum=id=>Object.values(q1.plan).reduce((a,l)=>a+(l[id]||0),0);A.equal(q1.food[1].c,40.5);for(const f of q1.food)A.equal(sum(f.id),f.q);A.equal(q1.obs.race.length,1);A.equal(q1.wave,'B');A.equal(q1.late,true);
   g.tap('put','5:'+q1.food[0].id+':1');q1=JSON.parse(g.store());A.equal(q1.food[0].q,9);g.tap('qty',q1.food[0].id+':-1');q1=JSON.parse(g.store());A.equal(sum(q1.food[0].id),8);
-  let g2=open(st+300*60,g.store());every(g2);A.match(g2.text(),/ăn \d+ đến \d+ g carb/);g2.tap('tab','gear');A.match(g2.hero(),/2\/17/);
+  let g2=open(st+300*60,g.store());every(g2);g2.tap('tab','main');A.match(g2.text(),/Ăn uống tới/);A.match(g2.text(),/Khoảng nửa lít mỗi giờ/);g2.tap('tab','info');g2.tap('tab','gear:bring');A.match(g2.hero(),/2\/17/);
   every(open(st+20*3600,g.store()));every(open(st+3*86400,g.store()));
   // taking over what was saved in the trial, once
   {const tr=JSON.stringify({wave:'A',theme:'night',done:{'g.phone':1,'t.bib':1},food:[{id:'f1',n:'Gel',c:25,na:50,q:4}],plan:{0:{f1:2}},obs:{race:[],practice:[]}});
@@ -60,13 +60,21 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
     y.tap('tab','gear');A.match(y.hero(),/1\/17/);y.tap('tick','g.phone');A.match(y.hero(),/0\/17/);
     const y2=open(st-86400,y.store(),0,0,{trial:tr});y2.tap('tab','gear');A.match(y2.hero(),/0\/17/);
     const y3=open(st-86400,null,0,0,{trial:tr});y3.tap('tab','gear');A.match(y3.hero(),/1\/17/);
-    A.match(open(st-86400,null,0,'https://x.test/trail-thu/',{trial:tr}).text(),/Mở bản chính/)}
+    A.match(open(st-86400,null,0,'https://x.test/trail-thu/',{trial:tr}).text(),/Mở bản chính/);
+    const lv=JSON.stringify({food:[{id:'z',n:'Gel',c:25,na:0,q:3}],plan:{0:{z:3}},done:{'g.lamp':1}}),y4=open(st+3600,lv,0,'https://x.test/trail-thu/',{trial:JSON.stringify({wave:'B',food:[],plan:{}})});y4.tap('tab','food');A.match(y4.text(),/đã xếp 3/);A.equal(y4.store(),lv)}
   // hint only in Safari on iPhone, only before the race
   {const re=/Thêm Cairn vào màn hình chính/,a=open(st-86400,null,0,0,{home:false});A.match(a.text(),re);for(const v of['food','gear']){a.tap('tab',v);A.match(a.text(),re)}
     A.doesNotMatch(open(st-86400,null,0,0,{home:true}).text(),re);A.doesNotMatch(open(st-86400).text(),re);A.doesNotMatch(open(st+3600,null,0,0,{home:false}).text(),re);
     A.match(a.hero(),/./);const c=open(st-86400);A.match(c.hero(),/Cairn 50K Elephant/);c.tap('setup');A.match(c.text(),/không cần đăng nhập/)}
   // bib pickup counts down to Friday; Thursday stays in the list
   {const y=open(st-5*86400);A.match(y.text(),/Nhận BIB và race kit ?Thứ Sáu 8\/1, 08:00 đến 20:00/);y.tap('tab','info');A.match(y.hero(),/Còn 4 ngày.*Thứ Sáu 8\/1/);A.match(y.text(),/Thứ Năm 7\/1/)}
+  // one look while running: next climb, both paces, next station, food; the switch and a refused permission
+  {const y=open(st+3600,JSON.stringify({obs:{race:[{t:st+3000,s:5600,src:'gps'},{t:st+3590,s:6700,src:'gps'}],practice:[]},food:[{id:'a',n:'Gel',c:25,na:20,q:2}],plan:{0:{a:2}}}));const s=y.text();
+    A.match(s,/Đang lên dốccòn 1,0 km/);A.match(s,/Sau 1,0 km, xuống dốc65 m/);A.match(s,/Cần tối thiểu/);A.match(s,/Hiện tại, \d+ phút qua/);A.match(s,/1Goat TrailMón kèm/);A.match(s,/Gel \(25 g\)/);A.match(s,/Ở Goat Trail: ăn trái cây/);
+    y.tap('tab','stn:st0');A.ok(y.w.document.getElementById('st0').open);y.tap('tab','map');A.match(y.text(),/Đoạn vừa qua/);A.match(y.text(),/Chạm vào hình/);
+    y.tap('tab','main');y.g.err=1;y.g.pos=null;y.tap('live');A.match(y.text(),/Đang theo liên tục/);await new Promise(r=>setTimeout(r,15));A.match(y.text(),/tìm mục Safari/);A.equal(y.w.document.querySelector('.sw').getAttribute('aria-checked'),'false');
+    const n=open(st+600);A.match(n.text(),/Chưa có vị trí/);A.match(n.text(),/Bấm một lần, bấm Cho phép/);n.tap('pick');n.w.document.getElementById('km').value='2';n.tap('useKm');n.tap('pick');n.tap('undo');A.match(n.hero(),/Chưa có vị trí/);
+    const w0=open(st-86400);A.match(w0.text(),/Chưa nạp GPX của giải/);await w0.file('gpxRace','50k.gpx',gpx(dense));A.match(w0.text(),/Đã nạp GPX của giải/);w0.tap('mode','practice');A.ok(w0.w.document.getElementById('gpxPractice'));w0.tap('mode','race');A.match(w0.hero(),/Còn/)}
   // both cut-off tables
   let z=open(st-86400);A.match(z.text(),/bảng giờ trên web ghi 13:00, sổ tay giải ghi 14:00/);z.tap('setup');z.tap('late','1');z.tap('home');A.match(z.text(),/cut-off 14:00/);
   // finger on the picture

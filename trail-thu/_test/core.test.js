@@ -27,3 +27,9 @@ test('a loaded GPX of the race is recognised and rescaled; another route is not'
   const other=T.fromPoints([[10.8,106.7,5,0],[10.81,106.7,6,0],[10.82,106.71,5,0]]);A.equal(T.fitGates(other,C.gates,C.total),null)});
 test('an old run with times gives the personal factor',()=>{const q=runner(3,{k:.8,tire:.1,quiet:true}),est=T.estimate(q.r,[{t:q.start,s:0},{t:q.end,s:q.r.total}],prior);near(est.k,(q.end-q.start)/T.ref(q.r,0,q.r.total),.03)});
 test('bad files are refused',()=>{A.throws(()=>T.fromPoints([]));A.throws(()=>T.fromPoints([[1,1,0,0],[1,1.0001,0,0]]))});
+test('the ground ahead: pieces cover the route, heights agree, the next real climb is found',()=>{
+  const p=T.pieces(r);near(p[0].a,0,1);near(p[p.length-1].b,r.total,1);p.forEach((q,i)=>{A.ok(q.b>q.a);if(i)A.equal(q.a,p[i-1].b);near(q.h,Math.abs(T.at(r.ele,q.b)-T.at(r.ele,q.a)),.01);if(q.kind!=='flat')A.ok(Math.abs(q.g)>.05)});
+  let x=T.terrain(r,1000);A.equal(x.now.kind,'flat');A.equal(x.next.kind,'down');
+  x=T.terrain(r,9000);A.equal(x.now.kind,'up');near(x.now.b,10250,150);
+  for(let s=0;s<=r.total;s+=170){const q=T.terrain(r,s);A.ok(q.now.b>=q.now.a&&isFinite(q.now.g));if(q.next){A.ok(q.next.a>=q.now.b-51);A.ok(q.next.h>=30)}}
+  const flat=T.build([[10,106,0],[10,106.02,2190]],Array(45).fill(3),[]);A.equal(T.terrain(flat,500).next,null)});

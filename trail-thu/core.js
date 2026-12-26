@@ -168,6 +168,47 @@ function ahead(r,s,stop){
   b=Math.min(b,end);var g=slope(r,s,b);
   return {a:s,b:b,g:g,kind:kind(g)};
 }
+/* the whole route as climbs, descents and easy ground: turning points at least 30 m apart in height,
+   with easy stretches of 400 m or more taken out of them. -> [{a,b,kind,g,h}] in metres, h: height gained or lost */
+function pieces(r){
+  if(r.parts)return r.parts;
+  var e=r.ele,n=r.grade.length,ends=[0],dir=0,hi=0,lo=0,out=[],i,j;
+  for(i=1;i<=n;i++){
+    if(e[i]>e[hi])hi=i;if(e[i]<e[lo])lo=i;
+    if(dir>=0&&e[hi]-e[i]>=30){if(hi>0)ends.push(hi);dir=-1;lo=i;}
+    else if(dir<=0&&e[i]-e[lo]>=30){if(lo>0)ends.push(lo);dir=1;hi=i;}
+  }
+  ends.push(n);
+  function add(a,b,k){ // short scraps join what is before them
+    var q=out[out.length-1];
+    if(q&&(q.kind===k||b-a<4)){q.b=b;return;}
+    out.push({a:a,b:b,kind:k});
+  }
+  for(j=1;j<ends.length;j++){
+    var a=ends[j-1],b=ends[j],k=e[b]>e[a]?'up':'down',easy=[],from=a;
+    if(b<=a)continue;
+    for(i=a;i<b;i++){var x=Math.max(a,i-4),y=Math.min(b,i+5);easy.push(Math.abs(e[y]-e[x])<0.05*STEP*(y-x));}
+    for(i=a;i<b;){
+      if(!easy[i-a]){i++;continue;}
+      var z=i;while(z<b&&easy[z-a])z++;
+      if(z-i>=8||(i===a&&z-i>=4)||(z===b&&z-i>=4)){if(i>from)add(from,i,k);add(i,z,'flat');from=z;}
+      i=z;
+    }
+    if(b>from)add(from,b,k);
+  }
+  r.parts=out.map(function(q){var s=q.a*STEP,t=Math.min(r.total,q.b*STEP),h=at(e,t)-at(e,s),g=h/(t-s);return {a:s,b:t,h:Math.abs(h),g:g,kind:kind(g)};});
+  return r.parts;
+}
+/* what the runner is on now, and the next real climb or descent */
+function terrain(r,s,stop){
+  var p=pieces(r),i=0,j;while(i<p.length-1&&p[i].b<=s+50)i++;
+  var q=p[i],end=q.b,k=q.kind;
+  if(end-s<50)end=Math.min(r.total,s+50);
+  for(j=i+1;j<p.length&&p[j].kind===k;j++)end=p[j].b;
+  var h=at(r.ele,end)-at(r.ele,s),now={a:s,b:end,h:Math.abs(h),g:end>s?h/(end-s):0,kind:k},next=null;
+  for(;j<p.length;j++)if(p[j].kind!=='flat'&&p[j].h>=30){next=p[j];break;}
+  return {now:now,next:next};
+}
 function pace(r,a,b,k){return b-a<1?0:k*ref(r,a,b)*(1-A.stop)/((b-a)/1000);} // s/km while moving
 function byKind(r,a,b,k){ // mean moving pace for up, flat, down between a and b
   var o={up:[0,0],flat:[0,0],down:[0,0]};
@@ -197,6 +238,6 @@ function toOfficial(track,found,gates,total){
   var ele=[];for(var y=0;y<total+STEP;y+=STEP)ele.push(at(track.ele,back(Math.min(y,total))));
   return {pts:track.pts.map(function(p){return [p[0],p[1],map(p[2])];}),ele:ele};
 }
-return {A:A,STEP:STEP,minettiWalk:minettiWalk,speed:speed,dist:dist,build:build,at:at,ref:ref,gpx:gpx,fromPoints:fromPoints,nearby:nearby,locate:locate,reach:reach,
+return {A:A,STEP:STEP,minettiWalk:minettiWalk,speed:speed,dist:dist,build:build,at:at,ref:ref,gpx:gpx,fromPoints:fromPoints,nearby:nearby,locate:locate,reach:reach,pieces:pieces,terrain:terrain,
   estimate:estimate,forecast:forecast,verdict:verdict,plan:plan,kind:kind,slope:slope,ahead:ahead,pace:pace,byKind:byKind,flatPace:flatPace,fitGates:fitGates,toOfficial:toOfficial};
 });
