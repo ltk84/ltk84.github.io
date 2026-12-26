@@ -45,7 +45,7 @@ var TRAIL_INFO=(function(){
       ['pen','Vào khu xuất phát','Mở từ 04:10.']]}],
   // start, end, title, words, place
   schedule:[
-    {day:'Thứ Năm 7/1',items:[[t(7,10),t(7,18),'Nhận BIB và race kit','Quảng trường Lâm Viên. Web ghi mở từ 08:00, sổ tay ghi 10:00.']]},
+    {day:'Thứ Năm 7/1',items:[[t(7,10),t(7,18),'Nhận BIB và race kit','Quảng trường Lâm Viên. Web ghi mở từ 08:00, sổ tay ghi 10:00.',1]]},
     {day:'Thứ Sáu 8/1',items:[[t(8,8),t(8,20),'Nhận BIB và race kit','Quảng trường Lâm Viên. Đây là ngày cuối.'],[t(8,14),t(8,15),'Phổ biến đường chạy','Quảng trường Lâm Viên. Có phần hỏi đáp.'],[t(8,16),t(8,17),'Khai mạc','Quảng trường Lâm Viên.']]},
     {day:'Thứ Bảy 9/1',items:[[t(9,3,30),t(9,5),'Gửi túi đồ về đích','Quảng trường Lâm Viên.'],[t(9,4,10),t(9,5),'Mở khu xuất phát',''],[t(9,5),t(9,5,10),'Xuất phát','Wave 1 lúc 05:00, wave 2 lúc 05:10.'],[t(9,23,40),0,'Đóng đường chạy','Đích ở Đường hầm điêu khắc.']]},
     {day:'Chủ Nhật 10/1',items:[[t(10,0),t(10,8,30),'Lấy túi đồ ở đích','Quầy đóng lúc 08:30.'],[t(10,9),t(10,11),'Lấy túi còn sót lại','Quảng trường Lâm Viên.'],[t(10,8),t(10,10),'Bế mạc và trao giải','Quảng trường Lâm Viên.']]}],

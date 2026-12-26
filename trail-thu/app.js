@@ -160,7 +160,8 @@ function asks(){
 }
 function gearCount(){var n=0,a=0;INFO.gear.forEach(function(g){g.items.forEach(function(x){a++;if(S.done['g.'+x[0]])n++;});});return [n,a];}
 function todoCount(){var n=0,a=0;INFO.todo.forEach(function(g){g.items.forEach(function(x){a++;if(S.done['t.'+x[0]])n++;});});return [n,a];}
-function upcoming(t){var o=null;INFO.schedule.forEach(function(d){d.items.forEach(function(x){if(!o&&(x[1]||x[0])>t)o={d:d.day,x:x};});});return o;}
+function upcoming(t){ // x[4]: listed, but the countdown skips it for the last day
+  var o=null;INFO.schedule.forEach(function(d){d.items.forEach(function(x){if(!o&&!x[4]&&(x[1]||x[0])>t)o={d:d.day,x:x};});});return o;}
 function ready(t){
   var g=gearCount(),d=todoCount(),e=upcoming(t);
   function bar(tab,seg,ic,name,c){return '<button type="button" class="go" data-a="tab" data-v="'+tab+(seg?':'+seg:'')+'">'+I(ic)+'<span><span class="gt">'+name+'<b>'+c[0]+'/'+c[1]+'</b></span><i class="sp"><i style="width:'+Math.round(100*c[0]/c[1])+'%"></i></i></span></button>';}

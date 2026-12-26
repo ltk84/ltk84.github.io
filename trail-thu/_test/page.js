@@ -54,6 +54,8 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
   g.tap('put','5:'+q1.food[0].id+':1');q1=JSON.parse(g.store());A.equal(q1.food[0].q,9);g.tap('qty',q1.food[0].id+':-1');q1=JSON.parse(g.store());A.equal(sum(q1.food[0].id),8);
   let g2=open(st+300*60,g.store());every(g2);A.match(g2.text(),/ăn \d+ đến \d+ g carb/);g2.tap('tab','gear');A.match(g2.hero(),/2\/17/);
   every(open(st+20*3600,g.store()));every(open(st+3*86400,g.store()));
+  // bib pickup counts down to Friday; Thursday stays in the list
+  {const y=open(st-5*86400);A.match(y.text(),/Nhận BIB và race kit ?Thứ Sáu 8\/1, 08:00 đến 20:00/);y.tap('tab','info');A.match(y.hero(),/Còn 4 ngày.*Thứ Sáu 8\/1/);A.match(y.text(),/Thứ Năm 7\/1/)}
   // both cut-off tables
   let z=open(st-86400);A.match(z.text(),/bảng giờ trên web ghi 13:00, sổ tay giải ghi 14:00/);z.tap('setup');z.tap('late','1');z.tap('home');A.match(z.text(),/cut-off 14:00/);
   // finger on the picture
