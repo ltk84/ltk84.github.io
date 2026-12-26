@@ -759,7 +759,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px!important;back
 .env-peek{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .env-peek span{display:block;line-height:0}
 .env-art{display:block;flex:none;overflow:visible}
-.env-art.empty{opacity:.45}
+.env-art.faded{opacity:.45}   /* not "empty": that class is the padded "nothing here yet" text */
 .env-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px;padding:2px 18px 18px}
 .env{border:1.5px solid var(--line);border-bottom-width:var(--edge);border-radius:16px;padding:12px 13px;cursor:pointer;min-width:0;background:#fff}
 .env:hover{border-color:var(--pine)}
@@ -1730,7 +1730,7 @@ function envArt(look, avail, left, size = 52) {
   const h = HUE[look.h], r = avail > 0 ? Math.max(0, Math.min(1, left / avail)) : 0;
   const empty = !(avail > 0) && !(left < 0), y = (33 - 28 * r).toFixed(1);
   const pct = Math.round(r * 100), nh = Math.min(30, 43 - y).toFixed(1);   // never out of the bottom
-  return `<svg class="env-art${empty ? " empty" : ""}" viewBox="0 0 56 48" width="${size}" height="${(size * 48 / 56).toFixed(1)}" role="img" aria-label="${empty ? "Empty" : left < 0 ? "Overspent" : pct + "% left"}">
+  return `<svg class="env-art${empty ? " faded" : ""}" viewBox="0 0 56 48" width="${size}" height="${(size * 48 / 56).toFixed(1)}" role="img" aria-label="${empty ? "Empty" : left < 0 ? "Overspent" : pct + "% left"}">
     <path d="M3 21 26 5.5a3.5 3.5 0 0 1 4 0L53 21v20H3z" fill="${h.e}"/>
     ${r > .02 ? `<g class="note"><rect x="9" y="${y}" width="38" height="${nh}" rx="3" fill="#F2FFF8"/><rect x="11.5" y="${(+y + 2.5).toFixed(1)}" width="33" height="${(nh - 5).toFixed(1)}" rx="1.5" fill="none" stroke="#2C9C78" stroke-width="1.5"/>${nh > 20 ? `<circle cx="28" cy="${(+y + 10).toFixed(1)}" r="4.2" fill="#2C9C78"/>` : ""}</g>` : ""}
     <path d="M3 20.5c8 5.5 16 8 25 8s17-2.5 25-8V41a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" fill="${h.m}"/>
