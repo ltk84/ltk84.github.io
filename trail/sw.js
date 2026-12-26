@@ -1,5 +1,5 @@
 // Opens from the phone first, so it works without signal; refreshes in the background when there is one.
-var NAME='trail-3',FILES=['./','index.html','style.css','race.js','route.js','core.js','app.js','manifest.webmanifest','icon-192.png','apple-touch-icon.png'];
+var NAME='trail-4',FILES=['./','index.html','style.css','race.js','route.js','core.js','app.js','manifest.webmanifest','icon-192.png','apple-touch-icon.png'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(NAME).then(function(c){return Promise.all(FILES.map(function(f){return fetch(f,{cache:'reload'}).then(function(r){if(!r.ok)throw new Error(f);return c.put(f,r);});}));}).then(function(){return self.skipWaiting();}));});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n.indexOf('trail-')===0&&n!==NAME;}).map(function(n){return caches.delete(n);}));}).then(function(){return self.clients.claim();}));});
 self.addEventListener('fetch',function(e){

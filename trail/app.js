@@ -103,8 +103,8 @@ function map(F){
   function pos(s){for(var i=1;i<p.length-1&&p[i][2]<s;i++);var u=(s-p[i-1][2])/((p[i][2]-p[i-1][2])||1);return [p[i-1][0]+(p[i][0]-p[i-1][0])*u,p[i-1][1]+(p[i][1]-p[i-1][1])*u];}
   function line(list){return 'M'+list.map(function(q){q=P(q);return q[0].toFixed(1)+' '+q[1].toFixed(1);}).join('L');}
   var s=F.last?F.last.s:0,done=p.filter(function(q){return q[2]<s;});if(s>0)done.push(pos(s));
-  var g='',seen=[];
-  R.gates.forEach(function(q,i){var z=P(pos(q.s)),side=z[0]>W/2?1:-1,y=z[1]+4;seen.forEach(function(o){if(o.side===side&&Math.abs(o.y-y)<14&&Math.abs(o.x-z[0])<30)y=o.y+15;});seen.push({side:side,y:y,x:z[0]});
+  var g='',seen=[],xy=p.map(P);
+  R.gates.forEach(function(q,i){var z=P(pos(q.s)),hit=function(d){return xy.filter(function(o){return Math.abs(o[1]-z[1])<9&&(o[0]-z[0])*d>5&&(o[0]-z[0])*d<22;}).length;},a=hit(1),b=hit(-1),side=a===b?(z[0]>W/2?1:-1):a<b?1:-1,y=z[1]+4;seen.forEach(function(o){if(o.side===side&&Math.abs(o.y-y)<14&&Math.abs(o.x-z[0])<30)y=o.y+15;});seen.push({side:side,y:y,x:z[0]});
     g+='<circle cx="'+z[0]+'" cy="'+z[1]+'" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="'+(z[0]+side*10)+'" y="'+y+'" text-anchor="'+(side>0?'start':'end')+'">'+(i+1)+'</text>';});
   var m=P(pos(s)),st=P(p[0]);
   return '<svg viewBox="0 0 '+W+' '+Math.round(H)+'" role="img" aria-label="Bản đồ route"><path d="'+line(p)+'" fill="none" stroke="var(--mute)" stroke-width="3" stroke-linejoin="round"/>'+
@@ -132,7 +132,7 @@ function main(){
   h+=table(F,t);
   if(F.next&&F.kinds&&F.q>0&&t>=(R.start||Infinity)){
     var k=F.kinds,n=[['up','Lên dốc'],['flat','Thoai thoải'],['down','Xuống dốc']].filter(function(x){return k[x[0]];});
-    h+='<h2>Pace tối thiểu tới '+F.next.g.name+'</h2><table><tr>'+n.map(function(x){return '<th style="text-align:left">'+x[1]+', '+km(k[x[0]].m)+' km</th>';}).join('')+'</tr><tr>'+n.map(function(x){return '<td style="text-align:left;font-weight:650;font-size:19px">'+pace(k[x[0]].pace)+'</td>';}).join('')+'</tr></table><p class="small">Pace lúc đang di chuyển. Trang đã chừa sẵn khoảng 5% thời gian để dừng nghỉ.</p>';
+    h+='<h2>Pace tối thiểu tới '+F.next.g.name+'</h2><table><tr>'+n.map(function(x){return '<th style="text-align:left">'+x[1]+'<br>'+km(k[x[0]].m)+' km</th>';}).join('')+'</tr><tr>'+n.map(function(x){return '<td style="text-align:left;font-weight:650;font-size:19px">'+pace(k[x[0]].pace)+'</td>';}).join('')+'</tr></table><p class="small">Pace lúc đang di chuyển. Trang đã chừa sẵn khoảng 5% thời gian để dừng nghỉ.</p>';
   }
   h+=recent(F);
   if(!V.demo&&R.start&&t>=R.start&&!F.done)h+=btn('live',V.live?'Đang theo liên tục, bấm để tắt':'Theo liên tục','Chỉ chạy khi màn hình mở, tốn pin hơn');
@@ -161,7 +161,7 @@ function asks(){
 }
 function table(F,t){
   var pre=t<R.start||!R.start,p=pre&&R.start?T.plan(R,R.start,900):null;
-  var h='<h2>Các trạm</h2><table><tr><th>Trạm</th><th>Cut-off</th><th>'+(pre?'Nên qua':'Dự kiến')+'</th>'+(pre?'':'<th style="padding-left:10px">Dư, thiếu</th>')+'</tr>';
+  var h='<h2>Các trạm</h2><table><tr><th>Trạm</th><th>Cut-off</th><th>'+(pre?'Nên qua':'Dự kiến')+'</th>'+(pre?'':'<th>Dư, thiếu</th>')+'</tr>';
   (F.rows||R.gates.map(function(g){return {g:g};})).forEach(function(x,i){
     var g=x.g,c='';
     if(pre)c='<td>'+(p?clock(R.start+p.k*T.ref(R,0,g.s)):'–')+'</td>';
@@ -208,7 +208,7 @@ function setup(){
     }
   }
   var rr=T.build((S.gpx||DRAWN).pts,(S.gpx||DRAWN).ele,[]),fin=S.k*T.ref(rr,0,rr.total);
-  h+='<h2>Sức của Lâm</h2><div class="step"><button type="button" data-a="k" data-v="-1" aria-label="Nhanh hơn 15 phút">−</button><div>Về đích sau '+dur(fin)+'</div><button type="button" data-a="k" data-v="1" aria-label="Chậm hơn 15 phút">+</button></div><p class="small" style="margin-top:8px">'+({default:'Đây là mức tạm, vì chưa có buổi chạy nào của Lâm.',file:'Tính từ buổi chạy cũ Lâm đã nạp.',practice:'Tính từ buổi chạy thử.',hand:'Lâm tự đặt.'})[S.kFrom]+' Vào giải, trang tự chỉnh theo thời gian thật.</p>'+file('gpxOld','Tính từ một buổi chạy cũ','GPX có giờ, càng dốc và càng dài càng tốt');
+  h+='<h2>Sức của Lâm</h2><div class="step"><button type="button" data-a="k" data-v="-1" aria-label="Nhanh hơn 15 phút">−</button><div><small>Về đích sau</small>'+dur(fin)+'</div><button type="button" data-a="k" data-v="1" aria-label="Chậm hơn 15 phút">+</button></div><p class="small" style="margin-top:8px">'+({default:'Đây là mức tạm, vì chưa có buổi chạy nào của Lâm.',file:'Tính từ buổi chạy cũ Lâm đã nạp.',practice:'Tính từ buổi chạy thử.',hand:'Lâm tự đặt.'})[S.kFrom]+' Vào giải, trang tự chỉnh theo thời gian thật.</p>'+file('gpxOld','Tính từ một buổi chạy cũ','GPX có giờ, càng dốc và càng dài càng tốt');
   h+='<h2>Xem trước như đang chạy</h2><p class="small">Vị trí giả, không ghi vào buổi chạy thật.</p>';
   DEMOS.forEach(function(d,i){h+=btn('demo',d.name,d.sub,'',i);});
   h+='<h2>Trước ngày chạy</h2><p class="small">'+OFFLINE[V.offline]+'</p><p class="small">Tối 8/1, bật chế độ máy bay rồi mở lại trang này một lần để chắc là nó vẫn chạy.</p>';
