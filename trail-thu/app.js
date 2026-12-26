@@ -143,7 +143,7 @@ function locRow(F,t){
   return '<div class="loc'+(known&&old>600?' old':'')+'"><p>'+I('pin')+'<span>'+(known?(F.last.src==='hand'?'Nhập tay':'Vị trí')+' lúc '+clock(F.last.t)+(old>90?', '+dur(old)+' trước':''):'Chưa có vị trí')+'</span></p><button type="button" class="sw" role="switch" aria-checked="'+on+'" data-a="live"'+(V.demo?' disabled':'')+'>Theo liên tục<i></i></button></div>';
 }
 function howTo(){
-  return '<dl class="how"><dt>Lấy vị trí</dt><dd>Bấm một lần, bấm Cho phép khi iPhone hỏi. Sau đó mỗi lần mở lại, trang tự lấy vị trí mới.</dd><dt>Theo liên tục</dt><dd>Tự cập nhật khi màn hình còn mở. Khoá máy thì dừng. Tốn pin hơn.</dd><dt>Nhập tay</dt><dd>Khi GPS không lên: chọn trạm vừa qua, hoặc nhập số km trên đồng hồ.</dd></dl>';
+  return '<dl class="how"><dt>Lấy vị trí</dt><dd>Bấm một lần, bấm Cho phép khi iPhone hỏi. Sau đó mỗi lần mở lại, trang tự thử lấy vị trí mới.</dd><dt>Theo liên tục</dt><dd>Tự cập nhật khi màn hình còn mở. Khoá máy thì dừng. Tốn pin hơn.</dd><dt>Nhập tay</dt><dd>Khi GPS không lên: chọn trạm vừa qua, hoặc nhập số km trên đồng hồ.</dd></dl>';
 }
 function gpsHelp(){
   return '<h2>Route và GPS</h2><p class="small">'+(S.gpx?'Đã nạp GPX của giải.':'Chưa nạp GPX của giải, đang dùng route vẽ lại từ bản đồ. Quét mã QR ở trang 58 sổ tay giải để tải file, rồi nạp ở đây.')+'</p>'+file('gpxRace',S.gpx?'Nạp file GPX khác':'Nạp GPX của giải')+btn('fix',V.busy?'Đang tìm GPS…':'Thử GPS','Xem trang có thấy bạn đang ở đâu không')+btn('mode','Chạy thử gần nhà','Dùng một route khác, có đủ màn hình như lúc thi','','practice')+
@@ -163,7 +163,7 @@ function lastBit(F){ // real pace over the last eight minutes or more, and how i
 }
 function paces(F){
   var c=lastBit(F),p=c&&!c.still?Math.round((c.fast-1)*100):0,out=F.q<=0;
-  return '<div class="pace"><div><p class="lab">Cần tối thiểu</p><p class="val">'+(out?'hết giờ':pace(F.need)+' <small>/km</small>')+'</p><p class="sub">cho '+km(F.way.b-F.way.a)+' km '+({up:'lên dốc',down:'xuống dốc',flat:'thoai thoải'})[F.land.now.kind]+' này</p></div>'+
+  return '<div class="pace"><div><p class="lab">Cần tối thiểu</p><p class="val">'+(out?'hết giờ':pace(F.need)+' <small>/km</small>')+'</p><p class="sub">cho '+km(F.way.b-F.way.a)+' km '+({up:'lên dốc',down:'xuống dốc',flat:'thoai thoải'})[F.land.now.kind]+'</p></div>'+
     '<div class="'+(!c||out?'':c.fast>=1?'good':'bad')+'"><p class="lab">'+(c?'Hiện tại, '+dur(c.s)+' qua':'Hiện tại')+'</p><p class="val">'+(!c?'–':c.still?'đứng yên':pace(c.pace)+' <small>/km</small>')+'</p><p class="sub">'+(!c?'cần thêm vài phút':c.still?'đang tính vào giờ nghỉ':out?'':Math.abs(p)<3?'vừa đủ, đã tính dốc':p>=50?'nhanh hơn cần nhiều':(p>0?'nhanh':'chậm')+' hơn cần '+Math.abs(p)+'%')+'</p></div></div>';
 }
 var HAS={m:'món nóng, súp',s:'món kèm',f:'trái cây, bánh',d:'nước, điện giải',c:'kiểm tra đồ'};
@@ -252,7 +252,7 @@ function svc(st){return '<span class="svc">'+st.has.split('').map(function(c){re
 function split(name){var m=/^(.*?)(?: \((.+)\)|, (về đích))$/.exec(name);return m?[m[1],m[2]||m[3]]:[name,''];}
 function stations(F,t){
   var p0=pre(t),p=p0&&R.start?T.plan(R,R.start,900):null,prev=0;
-  var h='<h2>Các trạm</h2>'+(p?'<p class="small">Giờ bên phải là giờ nên qua. Đi đều sức theo đó thì qua mọi cổng sớm ít nhất 15 phút và về đích sau '+dur(p.k*T.ref(R,0,R.total))+'.</p>':'')+'<div class="line">';
+  var h=(V.page==='stn'?'':'<h2>Các trạm</h2>')+(p?'<p class="small">Giờ bên phải là giờ nên qua. Đi đều sức theo đó thì qua mọi cổng sớm ít nhất 15 phút và về đích sau '+dur(p.k*T.ref(R,0,R.total))+'.</p>':'')+'<div class="line">';
   (F.rows||R.gates.map(function(g){return {g:g};})).forEach(function(x,i){
     var g=x.g,nm=split(g.name),st=practice()?null:INFO.stations[i],r='',c=x.passed&&!p0?'past':x===F.next&&!p0?'next':'',id='st'+i;
     if(p0)r='<b>'+(p?clock(R.start+p.k*T.ref(R,0,g.s)):'–')+'</b>';
@@ -474,7 +474,7 @@ function manual(s){
 }
 var ACT={
   home:function(){V.msg=null;go('main');},
-  tab:function(v){v=v.split(':');if(v[0]==='stn'){if(v[1])V.open[v[1]]=true;}else if(v[1])V.seg=v[1];V.msg=null;V.add=false;go(v[0]);},
+  tab:function(v){v=v.split(':');if(v[0]==='stn'){if(v[1])V.open[v[1]]=true;}else if(v[1])V.seg=v[1];V.msg=null;V.add=false;go(v[0]);if(v[0]==='stn'){var n=document.querySelector('.st.next');if(n&&n.getBoundingClientRect().top>300)window.scrollTo(0,n.getBoundingClientRect().top+window.pageYOffset-140);}},
   seg:function(v){V.seg=v;stay();},
   tick:function(v){if(S.done[v])delete S.done[v];else S.done[v]=1;save();stay();},
   addFood:function(){V.add=true;V.bad='';stay();var e=document.getElementById('fn');if(e)e.focus();},noFood:function(){V.add=false;stay();},
