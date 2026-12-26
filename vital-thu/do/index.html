@@ -1,7 +1,7 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Vital, đo màn hình</title><style>body{font:12px/1.35 monospace;margin:8px;white-space:pre}#f{position:fixed;left:0;top:0;opacity:.01;pointer-events:none}iframe{border:0;position:absolute;left:0;top:0}</style></head><body><div id="o">đang đo</div><div id="f" aria-hidden="true"></div><script>
 // ?v=moi|cu&m=tab|app|nho&n=6  measures every screen: last item vs dock/nav/edge, first item vs top
-var q=new URLSearchParams(location.search),v=q.get('v')||'moi',m=q.get('m')||'tab',N=+q.get('n')||6,only=q.get('s');
-var M={tab:[390,675,47,34,765,1],app:[390,844,47,34,844,0],nho:[320,460,0,0,568,1],se:[375,667,20,0,667,0]}[m];
+var q=new URLSearchParams(location.search),v=q.get('v')||'moi',ms=(q.get('m')||'tab').split(','),m,M,full=q.has('full'),N=+q.get('n')||6,only=q.get('s');
+var MM={tab:[390,675,47,34,765,1],app:[390,844,47,34,844,0],nho:[320,460,0,0,568,1],se:[375,667,20,0,667,0]};
 var A='/train/sessions/new',P=[['/train'],['/train/workouts'],['/train/sessions'],['/train/exercises'],['/body'],['/nutrition'],['/nutrition/recipes'],['/nutrition/shop'],['/train/exercises/new'],['/train/exercises/e1'],['/train/workouts/new'],['/train/workouts/p1'],[A],['/train/sessions/s-2074'],['/train/sessions/s-2074/edit'],['/nutrition/recipes/new'],['/nutrition/recipes/r1'],['/nutrition/recipes/r1/edit'],['/nutrition/recipes/r1/cook'],
 [A,'live=6'],[A,'live=6','Log set'],[A,'live=17'],[A,'live=6','35'],[A,'live=6','Exercise options*2'],[A,'live=6','Add exercise'],[A,'live=6','Add exercise','kb=336'],[A,'live=6','Finish'],[A,'live=6','Finish;Complete'],
 ['/train/workouts/p1','','Add exercise'],['/train/workouts/p1','','Edit targets for Rope'],['/train/workouts/p1','','Edit targets for Rope','kb=336'],['/train/workouts/p1','','Remove Lateral'],['/train/workouts/p1','','Delete plan'],['/train/workouts/new','','Add exercise'],['/train/workouts/new','','Add exercise','kb=336'],
@@ -30,8 +30,12 @@ var s='sat='+M[2]+'&sab='+M[3]+'&lvh='+M[4]+(M[5]?'&tab=1':'')+(p[1]?'&'+p[1]:''
 e.src=v+'/?'+s+'#'+p[0];document.getElementById('f').append(e);
 for(var t=0;t<120;t++){await S(100);try{if(e.contentWindow.__ready)break}catch(x){}}await S(500);
 var o;try{o=measure(e.contentWindow)}catch(x){o={err:String(x)}}
+if(!o.err)st.push([p[3]?o.gap-(+p[3].slice(3)):o.gap,o.top-M[2]*(1-M[5])]);o.gap-=p[3]?+p[3].slice(3):0;
 out[k]=o.err?'ERR '+p.join(' ')+' '+o.err:(o.gap<8?'CHE  ':o.gap>150&&o.scroll>0?'THUA ':'ok   ')+('đáy '+o.gap).padEnd(9)+('đầu '+o.top).padEnd(9)+('cuộn '+o.scroll).padEnd(11)+('khung '+o.box).padEnd(15)+p.filter(Boolean).join(' ')+'  | cuối: '+o.last+' / '+o.lw+' | đầu: '+o.first+(o.sheet?' [sheet]':'');
 e.remove()}
 async function worker(){while(i<P.length){var k=i++;await one(P[k],k);document.getElementById('o').textContent='đang đo '+i+'/'+P.length}}
-Promise.all(Array.from({length:N},worker)).then(function(){document.getElementById('o').textContent='XONG '+v+' '+m+' '+M.join('x')+'\n'+out.join('\n')});
+var st;(async function(){await S(1500);var R='';for(m of ms){M=MM[m];out=[];st=[];i=0;await Promise.all(Array.from({length:N},worker));
+var g=st.map(function(x){return x[0]}),t=st.map(function(x){return x[1]});
+R+=v+' '+m+' '+M.join('x')+': '+out.length+' màn, che '+out.filter(function(x){return /^CHE/.test(x)}).length+', lỗi '+out.filter(function(x){return /^ERR/.test(x)}).length+', đáy nhỏ nhất '+Math.min.apply(0,g)+', đầu trang nhỏ nhất '+Math.min.apply(0,t)+'\n'+(full?out:out.filter(function(x){return !/^ok/.test(x)})).join('\n')+'\n\n'}
+document.getElementById('o').textContent='XONG\n'+R})();
 </script></body></html>
