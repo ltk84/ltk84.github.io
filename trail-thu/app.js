@@ -243,7 +243,7 @@ function mine(L){
   else{
     var need=L.reduce(function(s,l){return s+l.c1;},0);
     h+='<p class="small">Tổng '+Math.round(tot)+' g carb, cả giải cần ít nhất '+r5(need)+' g.'+(tot<need?' Phần thiếu lấy ở trạm.':'')+'</p>';
-    S.food.forEach(function(f){var u=0;for(var i in S.plan)u+=S.plan[i][f.id]||0;h+='<div class="cnt"><span>'+esc(f.n)+'<small>'+f.c+' g carb'+(f.na?', '+f.na+' mg natri':'')+', đã xếp '+u+'</small></span><button type="button" data-a="qty" data-v="'+f.id+':-1" aria-label="Bớt">−</button><b>'+f.q+'</b><button type="button" data-a="qty" data-v="'+f.id+':1" aria-label="Thêm">+</button></div>';});
+    S.food.forEach(function(f){var u=0;for(var i in S.plan)u+=S.plan[i][f.id]||0;h+='<div class="cnt"><span>'+esc(f.n)+'<small>'+f.c+' g carb'+(f.na?', '+f.na+' mg natri':'')+'<br>đã xếp '+u+'</small></span><button type="button" data-a="qty" data-v="'+f.id+':-1" aria-label="Bớt">−</button><b>'+f.q+'</b><button type="button" data-a="qty" data-v="'+f.id+':1" aria-label="Thêm">+</button></div>';});
     h+=btn('share','Chia tự động cho các chặng','Chia theo thời gian mỗi chặng, sửa được sau');
   }
   if(!V.add)return h+btn('addFood','Thêm một món');
@@ -400,9 +400,9 @@ var ACT={
   },
   qty:function(v){v=v.split(':');S.food=S.food.filter(function(f){if(f.id===v[0])f.q=Math.min(99,f.q+(+v[1]));return f.q>0;});trim();save();stay();},
   put:function(v){v=v.split(':');var p=S.plan[v[0]]=S.plan[v[0]]||{},f=S.food.filter(function(x){return x.id===v[1];})[0],n=Math.max(0,(p[v[1]]||0)+(+v[2]));if(+v[2]>0&&used(v[1])>=f.q)f.q=n+used(v[1])-(p[v[1]]||0);p[v[1]]=n;V.open['lg'+v[0]]=true;save();stay();},
-  share:asRace(function(){ // each piece goes to the leg that is furthest from its middle need
+  share:function(){asRace(function(){ // each piece goes to the leg that is furthest from its middle need
     var L=legs(facts()),has=L.map(function(){return 0;});S.plan={};
-    S.food.slice().sort(function(a,b){return b.c-a.c;}).forEach(function(f){for(var n=0;n<f.q;n++){var b=0,w=-1e9;L.forEach(function(l,i){var d=l.h*40-has[i];if(!l.past&&d>w){w=d;b=i;}});if(f.c>0&&w<=0)return;if(!f.c){b=n%L.length;}has[b]+=f.c;S.plan[b]=S.plan[b]||{};S.plan[b][f.id]=(S.plan[b][f.id]||0)+1;}});save();}),setup:function(){V.msg=null;go('setup');},pick:function(){V.msg=null;V.ask=null;go('pick');},
+    S.food.slice().sort(function(a,b){return b.c-a.c;}).forEach(function(f){for(var n=0;n<f.q;n++){var b=0,w=-1e9;L.forEach(function(l,i){var d=l.h*40-has[i];if(!l.past&&d>w){w=d;b=i;}});if(f.c>0&&w<=0)return;if(!f.c){b=n%L.length;}has[b]+=f.c;S.plan[b]=S.plan[b]||{};S.plan[b][f.id]=(S.plan[b][f.id]||0)+1;}});save();})();stay();},setup:function(){V.msg=null;go('setup');},pick:function(){V.msg=null;V.ask=null;go('pick');},
   theme:function(){S.theme=night()?'day':'night';save();draw();},
   fix:fix,clear:function(){V.msg=null;V.ask=null;draw();},zoom:function(){V.zoom=!V.zoom;draw();},
   choose:function(v){addObs({t:V.ask.t,s:Math.round(+v),src:'gps'});V.ask=null;draw();},

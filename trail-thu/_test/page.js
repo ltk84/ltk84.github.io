@@ -49,7 +49,7 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
   g.tap('tab','gear');for(const k of['g.phone','g.lamp','g.tights'])g.tap('tick',k);A.match(g.hero(),/2\/17/);g.tap('seg','todo');g.tap('tick','t.bib');A.match(g.hero(),/1\/13/);
   g.tap('tab','food');g.tap('addFood');g.tap('saveFood');A.match(g.text(),/Cần tên món/);
   const put=(n,c,na,q)=>{if(!g.w.document.getElementById('fn'))g.tap('addFood');[['fn',n],['fc',c],['fs',na],['fq',q]].forEach(([i,v])=>g.w.document.getElementById(i).value=v);g.tap('saveFood')};
-  put('Gel <b>A</b>','25','50','8');put('Bánh gạo','40,5','','4');A.equal(g.w.document.querySelectorAll('.cnt b b').length,0);g.tap('share');
+  put('Gel <b>A</b>','25','50','8');put('Bánh gạo','40,5','','4');A.equal(g.w.document.querySelectorAll('.cnt b b').length,0);g.tap('share');A.match(g.text(),/đã xếp 8(?!\d)/);
   let q1=JSON.parse(g.store()),sum=id=>Object.values(q1.plan).reduce((a,l)=>a+(l[id]||0),0);A.equal(q1.food[1].c,40.5);for(const f of q1.food)A.equal(sum(f.id),f.q);A.equal(q1.obs.race.length,1);A.equal(q1.wave,'B');A.equal(q1.late,true);
   g.tap('put','5:'+q1.food[0].id+':1');q1=JSON.parse(g.store());A.equal(q1.food[0].q,9);g.tap('qty',q1.food[0].id+':-1');q1=JSON.parse(g.store());A.equal(sum(q1.food[0].id),8);
   let g2=open(st+300*60,g.store());every(g2);A.match(g2.text(),/ăn \d+ đến \d+ g carb/);g2.tap('tab','gear');A.match(g2.hero(),/2\/17/);
