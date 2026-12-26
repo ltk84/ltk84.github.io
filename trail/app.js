@@ -163,11 +163,11 @@ function table(F,t){
   var pre=t<R.start||!R.start,p=pre&&R.start?T.plan(R,R.start,900):null;
   var h='<h2>Các trạm</h2><table><tr><th>Trạm</th><th>Cut-off</th><th>'+(pre?'Nên qua':'Dự kiến')+'</th>'+(pre?'':'<th>Dư, thiếu</th>')+'</tr>';
   (F.rows||R.gates.map(function(g){return {g:g};})).forEach(function(x,i){
-    var g=x.g,c='';
+    var g=x.g,c='',nm=/^(.*?)(?: \((.+)\)|, (về đích))$/.exec(g.name);
     if(pre)c='<td>'+(p?clock(R.start+p.k*T.ref(R,0,g.s)):'–')+'</td>';
     else if(x.passed)c='<td>'+(x.at?clock(x.at):'–')+'</td><td>'+(x.at&&g.cut?(x.at<=g.cut?'đã qua':'qua trễ'):'đã qua')+'</td>';
     else c='<td>'+clock(x.f.eta)+'</td><td class="'+(x.v?TONE[x.v]:'')+'">'+(x.v?(x.left>=0?'dư ':'thiếu ')+short(x.left):'')+'</td>';
-    h+='<tr class="'+(x.passed&&!pre?'past':x===F.next&&!pre?'next':'')+'"><td>'+(i+1)+'. '+g.name+'<small>km '+km(g.s)+'</small></td><td>'+(g.cut?clock(g.cut):g.off?'sau '+short(g.off):'–')+'</td>'+c+'</tr>';
+    h+='<tr class="'+(x.passed&&!pre?'past':x===F.next&&!pre?'next':'')+'"><td>'+(i+1)+'. '+(nm?nm[1]:g.name)+'<small>km '+km(g.s)+(nm?', '+(nm[2]||nm[3]):'')+'</small></td><td>'+(g.cut?clock(g.cut):g.off?'sau '+short(g.off):'–')+'</td>'+c+'</tr>';
   });
   h+='</table>';
   if(p)h+='<p class="small" style="margin-top:8px">Đi đều sức theo cột Nên qua thì qua mọi cổng sớm ít nhất 15 phút, về đích sau '+dur(p.k*T.ref(R,0,R.total))+'.</p>';
