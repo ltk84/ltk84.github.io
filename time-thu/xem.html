@@ -5,5 +5,5 @@
 const q=new URLSearchParams(location.search),W=+q.get('w')||390,H=+q.get('h')||844,S=+q.get('s')||1,OY=+q.get('oy')||0;
 const st=document.documentElement.style;st.setProperty('--g',(q.get('g')||16)+'px');st.setProperty('--p',(q.get('p')||0)+'px');st.setProperty('--rad',(q.get('r')||0)+'px');
 JSON.parse(q.get('f')).forEach(f=>{const d=document.createElement('div');d.className='f';const w=f.w||W,h=f.h||H,s=f.s||S;d.style.width=w*s+'px';d.style.height=h*s-OY+'px';
-const i=document.createElement('iframe');i.width=w;i.height=h;i.style.transform=`translateY(${-OY}px) scale(${s})`;i.src=(f.p||'./')+'?at='+(f.at||'2026-12-26T14:20')+'&'+(f.q||'');d.append(i);document.getElementById('r').append(d)});
+const i=document.createElement('iframe');i.width=w;i.height=h;i.style.transform=`translateY(${-OY}px) scale(${s})`;i.src=(f.p||'./')+'?at='+(f.at||'2026-12-26T14:20')+'&v='+Date.now()+'&'+encodeURI((f.q||'').replace(/~/g,'"'));d.append(i);document.getElementById('r').append(d)});
 </script></body></html>
