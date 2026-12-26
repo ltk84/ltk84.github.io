@@ -1,12 +1,12 @@
 // Page flows in jsdom: node _test/page.js <path to jsdom>
 const{JSDOM}=require(process.argv[2]||'jsdom'),fs=require('fs'),path=require('path'),A=require('assert'),D=path.join(__dirname,'..');
 const{T,R,C,runner}=require('./sim.js');
-function open(at,store,geo){
-  const dom=new JSDOM(fs.readFileSync(D+'/index.html','utf8').replace(/<script src.*?<\/script>/g,''),{url:'https://x.test/trail/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
-  if(store)w.localStorage.setItem('trail.v1',store);
+function open(at,store,geo,url,x){
+  const dom=new JSDOM(fs.readFileSync(D+'/index.html','utf8').replace(/<script src.*?<\/script>/g,''),{url:url||'https://x.test/trail/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
+  if(store)w.localStorage.setItem('trail.v1',store);if(x&&x.trial)w.localStorage.setItem('trail-thu.v1',x.trial);if(x&&'home' in x)Object.defineProperty(w.navigator,'standalone',{value:x.home});
   let t=at;const RD=w.Date;w.eval('window.__t=0;(function(){var O=Date;function N(a){return arguments.length?new O(a):new O(window.__t)}N.now=function(){return window.__t};N.UTC=O.UTC;N.parse=O.parse;N.prototype=O.prototype;window.Date=N;})()');w.__t=at*1000;
   w.scrollTo=()=>{};const g={pos:null,err:null};Object.defineProperty(w.navigator,'geolocation',{value:{watchPosition(ok,bad){setTimeout(()=>g.err?bad({code:g.err}):g.pos&&ok({coords:{latitude:g.pos[0],longitude:g.pos[1],accuracy:g.acc||10}}),0);return 1},clearWatch(){}}});
-  for(const f of['race.js','route.js','core.js','app.js'])w.eval(fs.readFileSync(D+'/'+f,'utf8'));
+  for(const f of['race.js','route.js','core.js','info.js','art.js','app.js'])w.eval(fs.readFileSync(D+'/'+f,'utf8'));
   const p={w,g,set:s=>{w.__t=s*1000},text:()=>w.document.body.textContent.replace(/\s+/g,' '),hero:()=>w.document.querySelector('.hero').textContent,store:()=>w.localStorage.getItem('trail.v1'),
     tap:(a,v)=>{const b=[...w.document.querySelectorAll('[data-a="'+a+'"]')].find(x=>v===undefined||x.getAttribute('data-v')===String(v));A.ok(b,'no button '+a+' '+v);b.click()},
     fix:async(xy,acc)=>{g.pos=xy;g.acc=acc;g.err=null;p.tap('fix');await new Promise(r=>setTimeout(r,15))},
@@ -21,7 +21,7 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
   const q=runner(11,{k:.8,tire:.1,quiet:true});p.set(st+60);p.tap('clear');A.match(p.hero(),/Chưa có vị trí/);
   for(const m of[60,130,200,270,330]){p.set(st+m*60);const x=q.s(st+m*60);await p.fix(q.fix(x,8),12);if(p.w.document.querySelector('[data-a=choose]'))throw new Error('asked at '+x);console.log(m+' min at km',(x/1000).toFixed(1),'|',p.hero())}
   // closing and reopening keeps everything
-  let b=open(st+335*60,p.store());A.equal(b.hero().replace(/ Tính từ.*/,''),p.hero().replace(/ Tính từ.*/,''));
+  let b=open(st+335*60,p.store());{const n=x=>x.w.document.querySelector('.hero .n').textContent;A.equal(n(b),n(p));}
   // no GPS: refused, then by hand
   b.g.err=1;b.g.pos=null;b.tap('fix');await new Promise(r=>setTimeout(r,15));A.match(b.text(),/chưa được phép/);b.set(st+400*60);b.tap('pick');b.w.document.getElementById('km').value='29,8';b.tap('useKm');console.log('hand:',b.hero());A.match(b.hero(),/Elephant Hill/);
   b.tap('undo');A.doesNotMatch(b.hero(),/Elephant Hill/);
@@ -31,7 +31,7 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
   let m=open(st+900*60,JSON.stringify({obs:{race:[{t:st+720*60,s:43300,src:'hand'}],practice:[]}}));await m.fix([C.gates[6].lat,C.gates[6].lon],20);console.log('back at Maple:',m.hero());A.match(m.hero(),/về đích/);
   let y=open(st+500*60);await y.fix([C.gates[1].lat,C.gates[1].lon],20);console.log('first fix ever at Maple:',y.w.document.querySelector('.box')?y.w.document.querySelector('.box').textContent:y.hero());
   // GPX of the race, a wrong one, junk
-  let r=open(st-86400);r.tap('setup');await r.file('gpxRace','50k.gpx',gpx(dense));console.log(r.w.document.querySelector('.box').textContent);A.match(r.text(),/Đang dùng file GPX Lâm đã nạp/);
+  let r=open(st-86400);r.tap('setup');await r.file('gpxRace','50k.gpx',gpx(dense));console.log(r.w.document.querySelector('.box').textContent);A.match(r.text(),/Đang dùng file GPX đã nạp/);
   await r.file('gpxRace','x.gpx','hello');A.match(r.text(),/không phải GPX/);
   const loop=[...Array(240)].map((_,i)=>[10.80+.008*Math.sin(i/240*2*Math.PI),106.70+.008*Math.cos(i/240*2*Math.PI),5+3*Math.sin(i/20)]);
   await r.file('gpxRace','loop.gpx',gpx(loop));A.match(r.text(),/không đi qua đủ các trạm/);A.ok(JSON.parse(r.store()).gpx);
@@ -42,6 +42,37 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
   await r.file('gpxOld','Old.gpx',gpx(loop,i=>i*12));A.match(r.text(),/Buổi Old/);
   // demos
   for(let i=0;i<4;i++){const d=open(st-86400);d.tap('setup');d.tap('demo',i);console.log('demo',i,d.hero());const s=d.w.document.getElementById('demoMin');for(const v of[0,5,300,600,+s.max]){s.value=v;s.dispatchEvent(new d.w.Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,25));A.ok(!/NaN|undefined|Infinity/.test(d.text()),'bad text '+i+' '+v+d.text())}A.equal(JSON.parse(d.store()||'{"obs":{"race":[]}}').obs.race.length,0)}
-  for(const x of[p,b,m,r])A.ok(!/NaN|undefined|Infinity|—/.test(x.text()),x.text());
+  // the four tabs, before and during the race
+  const every=(q,re)=>{for(const v of['food','gear','info','main']){q.tap('tab',v);const s=q.text();A.ok(s.length>300,v);A.ok(!/NaN|undefined|Infinity|—/.test(s),v+s);A.ok(!/Lâm(?! Viên| Đồng)|Tân/.test(s),v+' names a person: '+(s.match(/.{20}(Lâm(?! Viên| Đồng)|Tân).{10}/)||[])[0])}};
+  const olds=JSON.stringify({wave:'B',late:true,k:.9,obs:{race:[{t:st+60*60,s:6000,src:'gps'}],practice:[]}});
+  let g=open(st-5*86400,olds);every(g);A.match(g.text(),/0\/17/);
+  g.tap('tab','gear');for(const k of['g.phone','g.lamp','g.tights'])g.tap('tick',k);A.match(g.hero(),/2\/17/);g.tap('seg','todo');g.tap('tick','t.bib');A.match(g.hero(),/1\/13/);
+  g.tap('tab','food');g.tap('addFood');g.tap('saveFood');A.match(g.text(),/Cần tên món/);
+  const put=(n,c,na,q)=>{if(!g.w.document.getElementById('fn'))g.tap('addFood');[['fn',n],['fc',c],['fs',na],['fq',q]].forEach(([i,v])=>g.w.document.getElementById(i).value=v);g.tap('saveFood')};
+  put('Gel <b>A</b>','25','50','8');put('Bánh gạo','40,5','','4');A.equal(g.w.document.querySelectorAll('.cnt b b').length,0);g.tap('share');A.match(g.text(),/đã xếp 8(?!\d)/);
+  let q1=JSON.parse(g.store()),sum=id=>Object.values(q1.plan).reduce((a,l)=>a+(l[id]||0),0);A.equal(q1.food[1].c,40.5);for(const f of q1.food)A.equal(sum(f.id),f.q);A.equal(q1.obs.race.length,1);A.equal(q1.wave,'B');A.equal(q1.late,true);
+  g.tap('put','5:'+q1.food[0].id+':1');q1=JSON.parse(g.store());A.equal(q1.food[0].q,9);g.tap('qty',q1.food[0].id+':-1');q1=JSON.parse(g.store());A.equal(sum(q1.food[0].id),8);
+  let g2=open(st+300*60,g.store());every(g2);A.match(g2.text(),/ăn \d+ đến \d+ g carb/);g2.tap('tab','gear');A.match(g2.hero(),/2\/17/);
+  every(open(st+20*3600,g.store()));every(open(st+3*86400,g.store()));
+  // taking over what was saved in the trial, once
+  {const tr=JSON.stringify({wave:'A',theme:'night',done:{'g.phone':1,'t.bib':1},food:[{id:'f1',n:'Gel',c:25,na:50,q:4}],plan:{0:{f1:2}},obs:{race:[],practice:[]}});
+    const y=open(st-86400,olds,0,0,{trial:tr}),q=JSON.parse(y.store());A.equal(q.wave,'B');A.equal(q.late,true);A.equal(q.k,.9);A.equal(q.obs.race.length,1);A.equal(q.theme,'night');A.equal(q.food[0].q,4);A.equal(q.plan[0].f1,2);
+    y.tap('tab','gear');A.match(y.hero(),/1\/17/);y.tap('tick','g.phone');A.match(y.hero(),/0\/17/);
+    const y2=open(st-86400,y.store(),0,0,{trial:tr});y2.tap('tab','gear');A.match(y2.hero(),/0\/17/);
+    const y3=open(st-86400,null,0,0,{trial:tr});y3.tap('tab','gear');A.match(y3.hero(),/1\/17/);
+    A.match(open(st-86400,null,0,'https://x.test/trail-thu/',{trial:tr}).text(),/Mở bản chính/)}
+  // hint only in Safari on iPhone, only before the race
+  {const re=/Thêm Cairn vào màn hình chính/,a=open(st-86400,null,0,0,{home:false});A.match(a.text(),re);for(const v of['food','gear']){a.tap('tab',v);A.match(a.text(),re)}
+    A.doesNotMatch(open(st-86400,null,0,0,{home:true}).text(),re);A.doesNotMatch(open(st-86400).text(),re);A.doesNotMatch(open(st+3600,null,0,0,{home:false}).text(),re);
+    A.match(a.hero(),/./);const c=open(st-86400);A.match(c.hero(),/Cairn 50K Elephant/);c.tap('setup');A.match(c.text(),/không cần đăng nhập/)}
+  // bib pickup counts down to Friday; Thursday stays in the list
+  {const y=open(st-5*86400);A.match(y.text(),/Nhận BIB và race kit ?Thứ Sáu 8\/1, 08:00 đến 20:00/);y.tap('tab','info');A.match(y.hero(),/Còn 4 ngày.*Thứ Sáu 8\/1/);A.match(y.text(),/Thứ Năm 7\/1/)}
+  // both cut-off tables
+  let z=open(st-86400);A.match(z.text(),/bảng giờ trên web ghi 13:00, sổ tay giải ghi 14:00/);z.tap('setup');z.tap('late','1');z.tap('home');A.match(z.text(),/cut-off 14:00/);
+  // finger on the picture
+  {const v=z.w.document.querySelector('.scene');v.getBoundingClientRect=()=>({left:0,width:390});const e=new z.w.MouseEvent('mousedown',{bubbles:true,clientX:195});v.dispatchEvent(e);console.log(z.w.document.getElementById('peek').textContent);A.match(z.text(),/Km 28,3, cao/)}
+  // the trial page keeps its own data and starts from the live page's
+  {const y=open(st-86400,olds,0,'https://x.test/trail-thu/');y.tap('tab','gear');y.tap('tick','g.phone');A.equal(y.store(),olds);A.equal(JSON.parse(y.w.localStorage.getItem('trail-thu.v1')).wave,'B')}
+  for(const x of [p,b,m,r])A.ok(!/NaN|undefined|Infinity|—/.test(x.text()),x.text());
   console.log('all page flows ok');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});

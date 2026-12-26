@@ -1,9 +1,9 @@
 // Page flows in jsdom: node _test/page.js <path to jsdom>
 const{JSDOM}=require(process.argv[2]||'jsdom'),fs=require('fs'),path=require('path'),A=require('assert'),D=path.join(__dirname,'..');
 const{T,R,C,runner}=require('./sim.js');
-function open(at,store,geo,url){
+function open(at,store,geo,url,x){
   const dom=new JSDOM(fs.readFileSync(D+'/index.html','utf8').replace(/<script src.*?<\/script>/g,''),{url:url||'https://x.test/trail/',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
-  if(store)w.localStorage.setItem('trail.v1',store);
+  if(store)w.localStorage.setItem('trail.v1',store);if(x&&x.trial)w.localStorage.setItem('trail-thu.v1',x.trial);if(x&&'home' in x)Object.defineProperty(w.navigator,'standalone',{value:x.home});
   let t=at;const RD=w.Date;w.eval('window.__t=0;(function(){var O=Date;function N(a){return arguments.length?new O(a):new O(window.__t)}N.now=function(){return window.__t};N.UTC=O.UTC;N.parse=O.parse;N.prototype=O.prototype;window.Date=N;})()');w.__t=at*1000;
   w.scrollTo=()=>{};const g={pos:null,err:null};Object.defineProperty(w.navigator,'geolocation',{value:{watchPosition(ok,bad){setTimeout(()=>g.err?bad({code:g.err}):g.pos&&ok({coords:{latitude:g.pos[0],longitude:g.pos[1],accuracy:g.acc||10}}),0);return 1},clearWatch(){}}});
   for(const f of['race.js','route.js','core.js','info.js','art.js','app.js'])w.eval(fs.readFileSync(D+'/'+f,'utf8'));
@@ -54,6 +54,17 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
   g.tap('put','5:'+q1.food[0].id+':1');q1=JSON.parse(g.store());A.equal(q1.food[0].q,9);g.tap('qty',q1.food[0].id+':-1');q1=JSON.parse(g.store());A.equal(sum(q1.food[0].id),8);
   let g2=open(st+300*60,g.store());every(g2);A.match(g2.text(),/ăn \d+ đến \d+ g carb/);g2.tap('tab','gear');A.match(g2.hero(),/2\/17/);
   every(open(st+20*3600,g.store()));every(open(st+3*86400,g.store()));
+  // taking over what was saved in the trial, once
+  {const tr=JSON.stringify({wave:'A',theme:'night',done:{'g.phone':1,'t.bib':1},food:[{id:'f1',n:'Gel',c:25,na:50,q:4}],plan:{0:{f1:2}},obs:{race:[],practice:[]}});
+    const y=open(st-86400,olds,0,0,{trial:tr}),q=JSON.parse(y.store());A.equal(q.wave,'B');A.equal(q.late,true);A.equal(q.k,.9);A.equal(q.obs.race.length,1);A.equal(q.theme,'night');A.equal(q.food[0].q,4);A.equal(q.plan[0].f1,2);
+    y.tap('tab','gear');A.match(y.hero(),/1\/17/);y.tap('tick','g.phone');A.match(y.hero(),/0\/17/);
+    const y2=open(st-86400,y.store(),0,0,{trial:tr});y2.tap('tab','gear');A.match(y2.hero(),/0\/17/);
+    const y3=open(st-86400,null,0,0,{trial:tr});y3.tap('tab','gear');A.match(y3.hero(),/1\/17/);
+    A.match(open(st-86400,null,0,'https://x.test/trail-thu/',{trial:tr}).text(),/Mở bản chính/)}
+  // hint only in Safari on iPhone, only before the race
+  {const re=/Thêm Cairn vào màn hình chính/,a=open(st-86400,null,0,0,{home:false});A.match(a.text(),re);for(const v of['food','gear']){a.tap('tab',v);A.match(a.text(),re)}
+    A.doesNotMatch(open(st-86400,null,0,0,{home:true}).text(),re);A.doesNotMatch(open(st-86400).text(),re);A.doesNotMatch(open(st+3600,null,0,0,{home:false}).text(),re);
+    A.match(a.hero(),/./);const c=open(st-86400);A.match(c.hero(),/Cairn 50K Elephant/);c.tap('setup');A.match(c.text(),/không cần đăng nhập/)}
   // bib pickup counts down to Friday; Thursday stays in the list
   {const y=open(st-5*86400);A.match(y.text(),/Nhận BIB và race kit ?Thứ Sáu 8\/1, 08:00 đến 20:00/);y.tap('tab','info');A.match(y.hero(),/Còn 4 ngày.*Thứ Sáu 8\/1/);A.match(y.text(),/Thứ Năm 7\/1/)}
   // both cut-off tables

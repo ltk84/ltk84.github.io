@@ -1,4 +1,5 @@
-// Official time chart on vietnamhighlands.utmb.world/races/50Kelephant, read 26 Dec 2026. Cut-offs are clock times on 9 Jan 2027, UTC+7.
+// Time chart on the race page (picture uploaded 15 Dec 2026), read 26 Dec 2026. Clock times on 9 Jan 2027, UTC+7.
+// alt: the Runner Guide (p. 57) prints later times for two gates. Which one is newest is unknown, so the page counts against the earlier ones.
 var TRAIL_RACE=(function(){
   function t(h,m){return Date.UTC(2027,0,9,h-7,m)/1000;}
   return {name:'50K Elephant',total:54300,waves:{A:t(5,0),B:t(5,10)},gates:[

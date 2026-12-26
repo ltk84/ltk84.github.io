@@ -1,13 +1,17 @@
 (function(){
 'use strict';
-var T=window.Trail,RACE=window.TRAIL_RACE,DRAWN=window.TRAIL_ROUTE,INFO=window.TRAIL_INFO,ART=window.TRAIL_ART,LIVE='trail.v1',KEY=/\/trail-thu\//.test(location.pathname)?'trail-thu.v1':LIVE;
+var T=window.Trail,RACE=window.TRAIL_RACE,DRAWN=window.TRAIL_ROUTE,INFO=window.TRAIL_INFO,ART=window.TRAIL_ART,LIVE='trail.v1',TRIAL='trail-thu.v1',KEY=/\/trail-thu\//.test(location.pathname)?TRIAL:LIVE;
 var $view=document.getElementById('view'),$bar=document.getElementById('bar');
 var S=load(),V={page:'main',ask:null,msg:null,busy:false,demo:null,zoom:false,live:false,offline:'checking',open:{},seg:'bring',add:false},R=null,liveId=null,lock=null;
 
 /* ---------- state ---------- */
 function load(){
-  var d={mode:'race',wave:'A',late:false,theme:'auto',k:0.85,kw:1,sd:0.2,kFrom:'default',gpx:null,obs:{race:[],practice:[]},practice:null,gps:false,done:{},food:[],plan:{}},s={};
-  try{s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(LIVE)||'{}')||{};}catch(e){}
+  var d={mode:'race',wave:'A',late:false,theme:'auto',k:0.85,kw:1,sd:0.2,kFrom:'default',gpx:null,obs:{race:[],practice:[]},practice:null,gps:false,done:{},food:[],plan:{},took:0},s={},o=null;
+  try{s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(LIVE)||'{}')||{};if(KEY===LIVE&&!s.took)o=JSON.parse(localStorage.getItem(TRIAL)||'null');}catch(e){}
+  if(o){ // once: what was saved in the trial, wherever this page still has nothing of its own
+    for(var m in d)if(o[m]!==undefined&&(s[m]===undefined||JSON.stringify(s[m])===JSON.stringify(d[m])))s[m]=o[m];
+    s.took=1;try{localStorage.setItem(LIVE,JSON.stringify(s));}catch(e){}
+  }
   for(var n in d)if(s[n]!==undefined)d[n]=s[n];
   if(!d.obs||!d.obs.race||!d.obs.practice)d.obs={race:[],practice:[]};
   return d;
@@ -124,7 +128,7 @@ function main(){
     h+='<div class="way">'+ART.wedge(F.way.g)+'<p>Đoạn tới: '+slopeText(F.way)+'</p></div><div class="pace"><div><p class="lab">Cần tối thiểu</p><p class="val">'+(F.q<=0?'hết giờ':pace(F.need)+' <small>/km</small>')+'</p><i class="sp"><i style="width:'+Math.round(100*v1/mx)+'%"></i></i></div><div class="'+(v2>=v1&&F.q>0?'good':'bad')+'"><p class="lab">Với sức hiện tại</p><p class="val">'+pace(F.mine)+' <small>/km</small></p><i class="sp"><i style="width:'+Math.round(100*v2/mx)+'%"></i></i></div></div><p class="small">Thanh dài hơn là nhanh hơn.</p>';
     if(!practice())h+=fuelNow(F);
   }
-  if(pre(t)&&!practice())h+=ready(t);
+  if(pre(t)&&!practice())h+=keep()+ready(t);
   h+=stations(F,t);
   if(F.next&&F.kinds&&F.q>0&&!pre(t)){
     var k=F.kinds,n=[['up','Lên dốc',.13],['flat','Thoai thoải',.03],['down','Xuống dốc',-.13]].filter(function(x){return k[x[0]];});
@@ -140,7 +144,7 @@ function main(){
 }
 function peekRow(F){return '<div class="peek"><p id="peek">Chạm vào hình để xem từng km</p>'+(F.next&&F.last&&F.last.s>0?'<button type="button" class="link" data-a="zoom">'+(V.zoom?'Cả route':'Tới cổng kế')+'</button>':'')+'</div>';}
 function hero(F,t){
-  var title=F.last&&F.o.length>1?'<b>Km '+km(F.last.s)+'</b> / '+km(R.total):'<b>'+(practice()?'Chạy thử':RACE.name)+'</b>';
+  var title=F.last&&F.o.length>1?'<b>Km '+km(F.last.s)+'</b> / '+km(R.total):practice()?'<b>Chạy thử</b>':'<b>Cairn</b> <span class="of">'+RACE.name+'</span>';
   function box(c,k,n,s,g){return '<div class="hero '+c+'">'+top(title)+'<p class="k">'+k+'</p><p class="n'+(n.length>17?' long':'')+'">'+big(n)+'</p>'+(g||'')+(s?'<p class="s">'+s+'</p>':'')+'</div><div class="stage">'+stage(F,t,196)+'</div>'+peekRow(F);}
   if(practice()&&!R.start)return box('','Route thử '+km(R.total)+' km, lên '+Math.round(R.up[R.up.length-1])+' m','Sẵn sàng','Mục tiêu xong trong '+dur(S.practice.target)+'. Bấm Bắt đầu khi xuất phát.');
   if(t<R.start)return '<div class="stage sky"><div class="over hero">'+top(title)+'<p class="n">'+big('Còn '+until(t,R.start))+'</p><p class="s">Xuất phát '+clock(R.start)+' thứ Bảy 9/1, wave '+(S.wave==='A'?1:2)+'</p></div>'+stage(F,t,330,176)+'</div>'+peekRow(F);
@@ -162,6 +166,11 @@ function gearCount(){var n=0,a=0;INFO.gear.forEach(function(g){g.items.forEach(f
 function todoCount(){var n=0,a=0;INFO.todo.forEach(function(g){g.items.forEach(function(x){a++;if(S.done['t.'+x[0]])n++;});});return [n,a];}
 function upcoming(t){ // x[4]: listed, but the countdown skips it for the last day
   var o=null;INFO.schedule.forEach(function(d){d.items.forEach(function(x){if(!o&&!x[4]&&(x[1]||x[0])>t)o={d:d.day,x:x};});});return o;}
+function keep(){ // iPhone keeps Safari and the Home Screen page apart, and Safari may clear a page unused for 7 days
+  if(KEY===TRIAL)return '<div class="box"><p><b>Đây là bản thử cũ.</b> Bản chính đã thay xong, nhập và tick ở bản chính nhé.</p><a class="btn" href="../trail/">Mở bản chính</a></div>';
+  if(navigator.standalone!==false||V.demo||!pre(Date.now()/1000))return '';
+  return '<div class="box"><p><b>Thêm Cairn vào màn hình chính trước khi tick hay nhập món.</b></p><p class="small">Bấm nút Chia sẻ của Safari, chọn thêm vào màn hình chính, rồi mở từ đó một lần khi có mạng. Những gì lưu trong Safari không sang bên đó, và Safari có thể tự xoá nếu lâu không mở.</p></div>';
+}
 function ready(t){
   var g=gearCount(),d=todoCount(),e=upcoming(t);
   function bar(tab,seg,ic,name,c){return '<button type="button" class="go" data-a="tab" data-v="'+tab+(seg?':'+seg:'')+'">'+I(ic)+'<span><span class="gt">'+name+'<b>'+c[0]+'/'+c[1]+'</b></span><i class="sp"><i style="width:'+Math.round(100*c[0]/c[1])+'%"></i></i></span></button>';}
@@ -238,7 +247,7 @@ function food(){
   return h;
 }
 function mine(L){
-  var h='<h2>Đồ ăn mang theo</h2>',tot=0;
+  var h=keep()+'<h2>Đồ ăn mang theo</h2>',tot=0;
   S.food.forEach(function(f){tot+=f.c*f.q;});
   if(!S.food.length)h+='<p class="small">Nhập món đã mua để trang chia cho từng chặng. Số gam carb ghi trên bao bì. Chỉ lưu trên máy này.</p>';
   else{
@@ -255,7 +264,7 @@ function mine(L){
 function tick(pre,x){var k=pre+x[0],on=!!S.done[k];return '<button type="button" class="tick" role="checkbox" aria-checked="'+on+'" data-a="tick" data-v="'+k+'">'+(pre==='g.'?I(x[0]):'')+'<span><strong>'+x[1]+'</strong>'+(x[2]?'<small>'+x[2]+'</small>':'')+'</span><i class="ck">'+(on?'<svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11"/></svg>':'')+'</i></button>';}
 function gear(){
   var g=gearCount(),d=todoCount(),todo=V.seg==='todo',c=todo?d:g,h='<div class="hero">'+top('<b>Chuẩn bị</b>')+'<div class="packrow"><div><p class="n"><b>'+c[0]+'</b>/'+c[1]+'</p><p class="s">'+(todo?(d[0]===d[1]?'Xong hết việc.':'việc đã xong'):(g[0]===g[1]?'Đủ đồ bắt buộc.':'món bắt buộc đã sẵn sàng'))+'</p></div>'+ART.pack(c[0],c[1])+'</div></div>';
-  h+=seg('seg',[['bring','Đồ mang theo'],['todo','Việc cần làm']],V.seg||'bring');
+  h+=keep()+seg('seg',[['bring','Đồ mang theo'],['todo','Việc cần làm']],V.seg||'bring');
   if(todo){INFO.todo.forEach(function(s){h+='<h2>'+s.title+'</h2>'+s.items.map(function(x){return tick('t.',x);}).join('');});return h;}
   INFO.gear.forEach(function(s){h+='<h2 class="m'+s.miss+'">'+s.title+'</h2>'+s.items.map(function(x){return tick('g.',x);}).join('');});
   h+='<h2>Giải có thể bắt thêm tuỳ thời tiết</h2><p class="small">Mang sẵn lên Đà Lạt, chờ thông báo trước giờ thi.</p>'+INFO.weather.map(function(x){return tick('g.',x);}).join('');
@@ -305,7 +314,7 @@ function setup(){
   h+='<h2>Sức của bạn</h2><div class="step"><button type="button" data-a="k" data-v="-1" aria-label="Nhanh hơn 15 phút">−</button><div><small>Về đích sau</small>'+dur(fin)+'</div><button type="button" data-a="k" data-v="1" aria-label="Chậm hơn 15 phút">+</button></div><p class="small" style="margin-top:8px">'+({default:'Đây là mức tạm, vì chưa có buổi chạy nào.',file:'Tính từ buổi chạy cũ đã nạp.',practice:'Tính từ buổi chạy thử.',hand:'Bạn tự đặt.'})[S.kFrom]+' Vào giải, trang tự chỉnh theo thời gian thật.</p>'+file('gpxOld','Tính từ một buổi chạy cũ','GPX có giờ, càng dốc và càng dài càng tốt');
   h+='<h2>Xem trước như đang chạy</h2><p class="small">Vị trí giả, không ghi vào buổi chạy thật.</p>';
   DEMOS.forEach(function(d,i){h+=btn('demo',d.name,d.sub,'',i);});
-  h+='<h2>Trước ngày chạy</h2><p class="small">'+OFFLINE[V.offline]+'</p><p class="small">Tối 8/1, bật chế độ máy bay rồi mở lại trang này một lần để chắc là nó vẫn chạy.</p>';
+  h+='<h2>Trước ngày chạy</h2><p class="small">'+OFFLINE[V.offline]+'</p><p class="small">Tối 8/1, bật chế độ máy bay rồi mở lại trang này một lần để chắc là nó vẫn chạy.</p><h2>Về Cairn</h2><p class="small">Cairn là đống đá người đi núi xếp để đánh dấu đường. Trang không cần đăng nhập. Vị trí, món đã tick và đồ ăn đã nhập chỉ nằm trên máy này, không gửi đi đâu.</p>';
   h+='<h2>Trang tính thế nào</h2><p class="small">Route được cắt thành đoạn 50 m. Mỗi đoạn tính thời gian theo năng lượng đi bộ của Minetti ở đúng độ dốc đó, có trần tốc độ trên đường bằng và khi xuống dốc, vì lúc đó chân chứ không phải sức giới hạn tốc độ.</p><p class="small">Càng về sau càng chậm: thời gian tăng theo sức bỏ ra mũ 1,10 như trong thesis. Dốc xuống chậm thêm tối đa 20% sau 2.500 m đổ dốc, vì đùi mỏi. Thời gian dừng lấy 5,3%, cũng từ thesis.</p><p class="small">Sau mỗi lần có vị trí, trang so thời gian thật với thời gian tính rồi chỉnh lại sức của bạn, giờ gần đây tính nặng hơn. Khoảng giờ được đặt để khoảng 8 trên 10 lần giờ thật nằm trong đó. Con số này mới thử trên người chạy giả lập.</p>';
   h+='<h2>Dữ liệu</h2><p class="small">Vị trí và file GPX chỉ nằm trên máy này, không gửi đi đâu.</p>'+btn('wipe',V.sure?'Bấm lần nữa để xoá':'Xoá các vị trí đã lưu');
   return h;
