@@ -8,5 +8,5 @@ const out={};addEventListener('message',e=>{if(e.data&&e.data.audit)out[e.data.a
 (async()=>{await new Promise(r=>setTimeout(r,2500));const res=[];let k=0;const work=async()=>{while(k<L.length){const i=k++,[u,n]=L[i];const f=document.createElement('iframe');f.width=W;f.height=H;
  const r=await new Promise(ok=>{out[i+1]=ok;f.src=(q.get('p')||'./')+'?at=2026-12-26T14:20&bars='+B+'&'+(q.get('kiem')||'audit')+'='+(i+1)+(q.get('nhieu')?'&nhieu=1':'')+(q.get('rong')?'&rong=1':'')+(q.get('theme')?'&theme='+q.get('theme'):'')+(u?'&'+encodeURI(u).replace(/\+/g,'%2B'):'');document.getElementById('f').append(f);setTimeout(()=>ok(null),22000)});f.remove();
  res[i]=n+': '+(r?(r.n?r.n+' ['+r.bad.join(' | ')+']':'ok')+(q.get('kiem')?'':' top '+r.top)+(r.over?' {'+r.over.split(' ')[0]+'}':''):'no answer');document.getElementById('o').textContent=res.filter(Boolean).join('\n')}};
-await Promise.all([work(),work(),work(),work()]);document.getElementById('o').textContent+='\nDONE '+W+'x'+H+' '+B})();
+await Promise.all([work(),work(),work(),work()]);document.getElementById('o').textContent+='\nXONGHET '+W+'x'+H+' '+B})();
 </script></body></html>
