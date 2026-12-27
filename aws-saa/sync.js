@@ -10,6 +10,7 @@
   var URL = 'https://znenqgplnmnegoxguiyn.supabase.co', API_KEY = 'sb_publishable_HUkMR6zAxdCs81zxqg_sxw_Xnd_kJTY';
   var HISTORY = 'aws-saa.history', SESSION = 'aws-saa.session';
   var BATCH = 200, PAGE = 1000, TIMEOUT = 20000;
+  var READS = 2; // raise when core.readEvent learns a new kind of event
   var LOOK_BACK = 2 * BATCH; // rows of a slower request can land behind ones already fetched
 
   function fail(message, code) { var e = new Error(message); e.code = code; return e; }
@@ -31,6 +32,8 @@
       history = ok ? saved : { v: 3, user: null, seq: 0, events: [], unsent: [] };
       known = Object.create(null);
       history.events.forEach(function (e) { known[e[0]] = 1; });
+      // an older page skipped the kinds of event it did not know, so read the table once from the start
+      if (history.reads !== READS) { history.reads = READS; history.seq = 0; }
     }
     open(read(HISTORY));
     session = read(SESSION);

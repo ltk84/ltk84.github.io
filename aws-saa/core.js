@@ -37,7 +37,7 @@
   var NEW = 0, LEARN = 1, REVIEW = 2, RELEARN = 3;
 
   function map() { return Object.create(null); }
-  function emptyState() { return { q: map(), c: map(), d: map(), s: { exam: '', fresh: 20 }, anki: null, quizzes: [] }; }
+  function emptyState() { return { q: map(), c: map(), d: map(), s: { exam: '', fresh: 20 }, w: map(), anki: null, quizzes: [] }; }
 
   /* ---- days ---- */
   function dayOf(ms) {
@@ -176,28 +176,41 @@
       : filter === 'often' ? card.lapses >= OFTEN_WRONG
       : true;
   }
+  /* 'wrong' is the learner's own list of cards missed in a mock exam, kept in state.w. */
   function pickCards(cards, state, topic, filter, now) {
     return cards.filter(function (c) {
-      return (!topic || c.t === topic) && matches(getCard(state, c.id), filter, now);
+      return (!topic || c.t === topic) && (filter !== 'wrong' || !!state.w[c.id]) && matches(getCard(state, c.id), filter, now);
     });
   }
-  /* What a round may hold for a choice on the page. Only 'new' goes past the daily limit of new cards. */
+  function noLimit(filter) { return filter === 'new' || filter === 'wrong'; }
+  /* What a round may hold for a choice on the page. Only 'new' and 'wrong' go past the daily limit of new cards. */
   function poolFor(cards, state, topic, filter, now) {
-    var known = [], fresh = [], room = filter === 'new' ? Infinity : filter === 'often' ? 0 : freshLeft(state, now);
+    var known = [], fresh = [], room = noLimit(filter) ? Infinity : filter === 'often' ? 0 : freshLeft(state, now);
     pickCards(cards, state, topic, filter === 'today' ? 'due' : filter, now).forEach(function (c) {
       if (getCard(state, c.id).type !== NEW) known.push(c);
     });
-    if (room) fresh = pickCards(cards, state, topic, 'new', now);
+    if (room) fresh = pickCards(cards, state, topic, 'new', now).filter(function (c) { return filter !== 'wrong' || state.w[c.id]; });
     return { known: known, fresh: fresh, room: Math.min(room, fresh.length) };
   }
   function roundCount(cards, state, topic, filter, now) {
     var pool = poolFor(cards, state, topic, filter, now);
     return pool.known.length + pool.room;
   }
-  /* A new card comes after about every third known one. */
+  /* A new card comes after about every third known one, and cards missed in a mock exam
+     come before others. A round of only those starts with the least settled ones. */
+  function missedLast(list, state) { // rounds are dealt from the end of the list
+    return list.filter(function (c) { return !state.w[c.id]; }).concat(list.filter(function (c) { return state.w[c.id]; }));
+  }
   function makeRound(cards, state, topic, filter, size, now, random) {
     var pool = poolFor(cards, state, topic, filter, now), out = [];
-    var known = shuffle(pool.known, random), fresh = shuffle(pool.fresh, random).slice(0, pool.room);
+    var known = shuffle(pool.known, random), fresh = shuffle(pool.fresh, random);
+    function settled(c) {
+      var card = getCard(state, c.id);
+      return card.type !== REVIEW ? -2 : isDue(card, now) ? -1 : card.ivl;
+    }
+    if (filter === 'wrong') return fresh.concat(known.sort(function (a, b) { return settled(a) - settled(b); })).slice(0, size);
+    known = missedLast(known, state); fresh = missedLast(fresh, state).slice(-pool.room);
+    if (!pool.room) fresh = [];
     while (out.length < size && (known.length || fresh.length)) {
       if (fresh.length && (!known.length || out.length % 4 === 3)) out.push(fresh.pop());
       else out.push(known.pop());
@@ -208,7 +221,7 @@
      other device may have done some of its cards. Takes out what no longer belongs.
      `keep` is the card on screen. */
   function fitRound(run, state, now, keep) {
-    var room = run.filter === 'new' ? Infinity : freshLeft(state, now);
+    var room = noLimit(run.filter) ? Infinity : freshLeft(state, now);
     run.queue = run.queue.filter(function (id) {
       var card = getCard(state, id);
       if (id === keep) return true;
@@ -319,6 +332,7 @@
        quiz                   questions right    { all, timed, topic }
        undo      event id
        set       exam|fresh   cards per day      date of the exam
+       set       wrong                           { cards }, missed in a mock exam
        anki                                      { asOf, items }                */
   function event(kind, item, value, data, now, random) {
     var r = random || Math.random, tail = '', i;
@@ -330,6 +344,7 @@
     if (e[2] === 'card') return recordCard(state, item, value, at);
     if (e[2] === 'question') recordAnswer(state, item, value === 1, at);
     else if (e[2] === 'quiz') state.quizzes.push({ at: at, right: value, all: e[5].all, timed: e[5].timed, topic: e[5].topic });
+    else if (e[2] === 'set' && item === 'wrong') e[5].cards.forEach(function (id) { state.w[id] = 1; });
     else if (e[2] === 'set') state.s[item] = item === 'exam' ? e[5] || '' : value;
   }
   function build(events) {
@@ -364,6 +379,11 @@
         return e.slice(0, 5).concat({ all: d.all, timed: !!d.timed, topic: inRange(d.topic, 0, 99) ? d.topic : 0 });
       case 'set':
         if (e[3] === 'exam') return !d || isDate(d) ? e.slice(0, 5).concat(d || null) : null;
+        if (e[3] === 'wrong') {
+          if (!d || !isArray(d.cards) || !d.cards.length || d.cards.length > 500) return null;
+          if (!d.cards.every(function (x) { return typeof x === 'string' && /^[A-Za-z0-9-]{1,40}$/.test(x); })) return null;
+          return e.slice(0, 5).concat({ cards: d.cards.slice() });
+        }
         return e[3] === 'fresh' && inRange(e[4], 0, 200) ? e.slice(0, 5).concat(null) : null;
       case 'anki':
         if (!d || !isDate(d.asOf) || !d.items) return null;

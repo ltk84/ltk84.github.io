@@ -11,6 +11,7 @@ iframe{width:390px;height:844px;border:0;border-radius:28px;background:#fff}
 <body>
 <script src="../questions.js"></script>
 <script src="../cards.js"></script>
+<script src="../cards-more.js"></script>
 <script>
   // made-up progress: some topics settled, some untouched, a week of study
   var now = Date.now(), DAY = 86400000, two = function (n) { return ('0' + n).slice(-2); }, C = window.SAA_CARDS, Q = window.SAA_QUESTIONS;
@@ -30,6 +31,8 @@ iframe{width:390px;height:844px;border:0;border-radius:28px;background:#fff}
     put(now - d * DAY - 1100000, 'quiz', '', 8 - d, { all: 10, timed: d === 1, topic: 0 });
   }
   var sample = { v: 3, user: null, seq: 0, events: events, unsent: [] };
+  // a made-up list of cards missed in a mock exam
+  put(now - 3600000, 'set', 'wrong', 0, { cards: C.filter(function (c, i) { return i % 41 === 3 || (c.src && i % 3 === 0); }).map(function (c) { return c.id; }) });
   // phone.html?empty shows a first visit, ?synced a signed-in one with a pretend server
   localStorage.removeItem('aws-saa.session');
   if (location.search === '?empty') localStorage.removeItem('aws-saa.history');

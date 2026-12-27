@@ -9,6 +9,7 @@ const dir = path.join(__dirname, '..');
 global.window = {};
 require('../questions.js');
 require('../cards.js');
+require('../cards-more.js');
 const core = require('../core.js');
 const Q = window.SAA_QUESTIONS;
 const C = window.SAA_CARDS;
@@ -39,8 +40,8 @@ test('explanations never point at an option by letter or position', () => {
 });
 
 test('the deck is whole and holds only the markup the page expects', () => {
-  assert.strictEqual(C.length, 424);
-  assert.strictEqual(new Set(C.map((c) => c.id)).size, 424);
+  assert.strictEqual(C.filter((c) => /^\d+$/.test(c.id)).length, 424); // the Anki deck, whose ids carry the study history
+  assert.strictEqual(new Set(C.map((c) => c.id)).size, C.length);
   for (const c of C) {
     assert.ok(topics.has(c.t), c.id);
     assert.doesNotMatch(c.f + c.b, /<(?!\/?(b|code)>|br>)/, c.id + ' has other markup');
@@ -51,8 +52,19 @@ test('the deck is whole and holds only the markup the page expects', () => {
   }
 });
 
+test('cards written for this page name their source and draw a headline answer', () => {
+  const own = C.filter((c) => !/^\d+$/.test(c.id));
+  assert.ok(own.length > 0);
+  for (const c of own) {
+    assert.match(c.id, /^m-[a-z0-9-]{3,38}$/);
+    assert.match(c.src, /^https:\/\/docs\.aws\.amazon\.com\/[^?#]+\.html$/, c.id);
+    const back = core.parseBack(c.b);
+    assert.ok(back.head && !back.compare && back.points.length >= 2, c.id + ' back');
+  }
+});
+
 test('no review history is published with the page', () => {
-  for (const f of ['cards.js', 'questions.js', 'app.js', 'core.js', 'visuals.js', 'sync.js', 'index.html']) {
+  for (const f of ['cards.js', 'cards-more.js', 'questions.js', 'app.js', 'core.js', 'visuals.js', 'sync.js', 'index.html']) {
     assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /"(lapses|ivl_days|due_in_days|reps|items|asOf)"\s*:/, f);
   }
 });
@@ -288,4 +300,49 @@ test('bad files and bad events are refused', () => {
     e[i] = bad;
     assert.strictEqual(core.readEvent(e), null, String(bad));
   }
+});
+
+/* ---- cards missed in a mock exam ---- */
+const missedEvent = (cards, at) => ['missed-' + at, at, 'set', 'wrong', 0, { cards }];
+
+test('missed cards come first and may go past the daily limit in their own round', () => {
+  const list = C.slice(0, 40);
+  const ids = [list[30], list[31], list[32]].map((c) => c.id);
+  const s = core.build([missedEvent(ids, NOW), core.event('set', 'fresh', 1, null, NOW)]);
+  assert.strictEqual(core.roundCount(list, s, 0, 'wrong', NOW), 3);
+  assert.deepStrictEqual(core.makeRound(list, s, 0, 'wrong', 20, NOW).map((c) => c.id).sort(), ids.slice().sort());
+  const today = core.makeRound(list, s, 0, 'today', 20, NOW);
+  assert.strictEqual(today.length, 1);
+  assert.ok(ids.includes(today[0].id));
+  s.s.fresh = 0;
+  assert.strictEqual(core.makeRound(list, s, 0, 'today', 20, NOW).length, 0);
+  s.s.fresh = 20;
+  assert.deepStrictEqual(core.makeRound(list, s, 0, 'today', 20, NOW).slice(0, 3).map((c) => c.id).sort(), ids.slice().sort());
+});
+
+test('in a round of missed cards the least settled come first', () => {
+  const list = C.slice(0, 4), ids = list.map((c) => c.id);
+  const s = core.build([missedEvent(ids, NOW)]);
+  s.c[ids[0]] = [core.REVIEW, TODAY + 9, 9, 2500, 0, 3, 0, NOW];
+  s.c[ids[1]] = [core.REVIEW, TODAY + 2, 2, 2500, 0, 3, 0, NOW];
+  s.c[ids[2]] = [core.REVIEW, TODAY, 30, 2500, 0, 3, 0, NOW];
+  assert.deepStrictEqual(core.makeRound(list, s, 0, 'wrong', 20, NOW).map((c) => c.id), [ids[3], ids[2], ids[1], ids[0]]);
+});
+
+test('marking cards as missed leaves their review schedule alone', () => {
+  const id = C[0].id;
+  const review = [core.event('card', id, 4, null, NOW - 5000)];
+  assert.deepStrictEqual(core.build(review.concat([missedEvent([id], NOW)])).c, core.build(review).c);
+});
+
+test('a list of missed cards is checked like any other event', () => {
+  const good = missedEvent([C[0].id, 'm-artifact'], NOW);
+  assert.deepStrictEqual(core.readEvent(good), good);
+  for (const cards of [[], ['<b>'], [1], 'x', null]) assert.strictEqual(core.readEvent(missedEvent(cards, NOW)), null);
+  assert.strictEqual(core.readEvent(['missed-1', NOW, 'set', 'wrong', 0, null]), null);
+});
+
+test('a card id that no longer exists does not break the page', () => {
+  const s = core.build([missedEvent(['m-gone'], NOW)]);
+  assert.strictEqual(core.roundCount(C, s, 0, 'wrong', NOW), 0);
 });

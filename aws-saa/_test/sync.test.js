@@ -183,3 +183,16 @@ test('full storage is reported and the session still syncs', async () => {
   await phone.sync.sync(); await settle();
   assert.strictEqual(srv.rows.length, 1);
 });
+
+test('a kind of event that an older page skipped is fetched after the page is updated', async () => {
+  const srv = server(), phone = device(srv);
+  await phone.in();
+  srv.rows.push({ user: 'a', seq: ++srv.seq, id: 'missed-1', at_ms: T0, kind: 'set', item: 'wrong', value: 0, data: { cards: ['m-artifact'] } });
+  const old = JSON.parse(phone.box['aws-saa.history']); // what the older page left behind: past the row, without it
+  delete old.reads; old.seq = 5000;
+  phone.box['aws-saa.history'] = JSON.stringify(old);
+  phone.start();
+  await phone.sync.sync();
+  assert.ok(phone.state().w['m-artifact']);
+  assert.strictEqual(JSON.parse(phone.box['aws-saa.history']).seq, 1);
+});
