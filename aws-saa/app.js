@@ -370,7 +370,7 @@
     var c = cardById[id], t = topicById[c.t], card = core.getCard(state, id), labels = core.previews(card, now), kinds = kindsLeft();
     var face = el('div', { 'class': 'card' + (flipped ? ' flipped' : ''), lang: 'en' }, [
       el('div', { 'class': 'card-top', style: 'background-color:' + draw.KINDS[t[3]][0], lang: 'vi' }, [
-        draw.line(draw.KINDS[t[3]][1]), el('span', { text: t[1] }), el('span', { 'class': 'grow' }), state.w[id] ? el('b', { 'class': 'missed', text: 'Câu sai' }) : null, c.x ? el('b', { text: 'Bẫy hay gặp' }) : null
+        draw.line(draw.KINDS[t[3]][1]), el('span', { text: t[1] }), state.w[id] ? el('b', { 'class': 'missed', text: 'Câu sai' }) : c.x ? el('b', { text: 'Bẫy hay gặp' }) : null
       ]),
       el('div', { 'class': 'card-body' }, [
         el('div', { 'class': 'front', html: c.c ? core.clozeHtml(c.f, c.c, flipped) : c.f }),
