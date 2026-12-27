@@ -193,5 +193,5 @@ a.btn{color:inherit;text-decoration:none;line-height:34px}
 html,body{max-width:100%}
 .mapbox{position:relative;margin-top:8px}.mapbox.z{touch-action:none}
 .mapv{pointer-events:none;overflow:hidden;border-radius:8px}.mapbox.z .mapv{background:var(--soft)}.mapbox.dk.z .mapv{background:rgba(255,255,255,.07)}
-.mz{position:absolute;left:0;bottom:8px;width:48px}.mz button{display:block;width:48px;height:48px;border:1.5px solid var(--accent);background:var(--bg);color:var(--accent);font-size:26px;font-weight:600;line-height:1}
-.mz button+button{margin-top:8px}.mz button:disabled{opacity:.4}.dk .mz button{border-color:#fff;background:var(--pine);color:#fff}.mapbox.z .mz{left:8px}
+.mz{position:absolute;right:0;bottom:8px;width:48px}.mz button{display:block;width:48px;height:48px;border:1.5px solid var(--accent);background:var(--bg);color:var(--accent);font-size:26px;font-weight:600;line-height:1}
+.mz button+button{margin-top:8px}.mz button:disabled{opacity:.4}.dk .mz button{border-color:#fff;background:var(--pine);color:#fff}.mapbox.z .mz{right:8px}

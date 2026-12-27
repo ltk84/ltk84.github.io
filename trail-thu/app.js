@@ -103,7 +103,7 @@ function map(F,dark){return '<div class="mapbox'+(V.mz.k>1?' z':'')+(dark?' dk':
 function mapSvg(F,dark){
   var p=R.pts,la0=90,la1=-90,lo0=180,lo1=-180;p.forEach(function(q){la0=Math.min(la0,q[0]);la1=Math.max(la1,q[0]);lo0=Math.min(lo0,q[1]);lo1=Math.max(lo1,q[1]);});
   var c=Math.cos((la0+la1)/2*Math.PI/180),w=(lo1-lo0)*c||1e-4,h=(la1-la0)||1e-4,W=358,k=Math.min((W-60)/w,(dark?300:380)/h),H=Math.max(140,h*k+44),ox=(W-w*k)/2;
-  var z=V.mz;V.mh=H;z.x=Math.max(0,Math.min(W*(z.k-1),z.x));z.y=Math.max(0,Math.min(H*(z.k-1),z.y));
+  var z=V.mz,pd=Math.min(1,z.k-1)*130;V.mh=H;z.x=Math.max(-pd,Math.min(W*(z.k-1)+pd,z.x));z.y=Math.max(-pd,Math.min(H*(z.k-1)+pd,z.y));
   function P(q){return [(ox+(q[1]-lo0)*c*k)*z.k-z.x,(22+(la1-q[0])*k)*z.k-z.y];}
   function pos(s){for(var i=1;i<p.length-1&&p[i][2]<s;i++);var u=(s-p[i-1][2])/((p[i][2]-p[i-1][2])||1);return [p[i-1][0]+(p[i][0]-p[i-1][0])*u,p[i-1][1]+(p[i][1]-p[i-1][1])*u];}
   function line(list){return 'M'+list.map(function(q){q=P(q);return q[0].toFixed(1)+' '+q[1].toFixed(1);}).join('L');}
