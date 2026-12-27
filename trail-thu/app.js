@@ -185,19 +185,19 @@ function meals(l,plan){ // when to eat what on this leg: each piece covers its s
 }
 function eating(F,t){
   var L=legs(F),i=curLeg(L);if(i<0)return '';
-  var l=L[i],pr=practice(),plan=[],m,h,nx=L[i+1],st=pr?null:INFO.stations[i],far=l.rest>2.2;
+  var pr=practice(),l=pr?{to:'cuối route',t0:R.start,t1:L[L.length-1].t1,rest:L.reduce(function(s,x){return s+x.rest;},0)}:L[i],plan=[],m,h,nx=L[i+1],st=pr?null:INFO.stations[i],far=l.rest>2.2;
   if(!pr)S.food.slice().sort(function(a,b){return b.c-a.c;}).forEach(function(f){for(var n=(S.plan[i]||{})[f.id]||0;n>0&&f.c>0;n--)plan.push(f);});
   m=meals(l,plan).filter(function(x){return x.end>t-600;});
   h='<div class="eat"><p class="eh"><b>Ăn uống tới '+l.to+'</b><span>còn '+dur(l.rest*3600)+'</span></p>';
-  if(far)h+='<p class="far">Trạm còn xa, ăn uống chia đều từ bây giờ.</p>';
-  if(!plan.length)h+='<div class="er">'+I('eat')+'<p>'+(m.length?'<b>'+m.slice(0,4).map(function(x){return clock(x.t);}).join(', ')+(m.length>4?'…':'')+'</b><span>mỗi lần 25 g carb, một gel hoặc một trái chuối</span>':'<b>Đủ rồi, để dành bụng</b><span>sắp tới trạm</span>')+'</p></div>';
+  if(far)h+='<p class="far">'+(pr?'Còn lâu mới xong':'Trạm còn xa')+', ăn uống chia đều từ bây giờ.</p>';
+  if(!plan.length)h+='<div class="er">'+I('eat')+'<p>'+(m.length?'<b>'+m.slice(0,4).map(function(x){return clock(x.t);}).join(', ')+(m.length>4?'…':'')+'</b><span>mỗi lần 25 g carb, một gel hoặc một trái chuối</span>':'<b>Đủ rồi, để dành bụng</b><span>'+(pr?'sắp xong':'sắp tới trạm')+'</span>')+'</p></div>';
   else{
     m.slice(0,3).forEach(function(x,j){h+='<div class="er meal'+(j?'':' on')+'">'+(j?'<i class="i"></i>':I('eat'))+'<p><b>'+(x.slow?(x.t<=t?'Từ giờ':clock(x.t))+' đến '+clock(x.end):clock(x.t))+'</b><span>'+esc(x.n)+(x.slow?', chia nhỏ':'')+' ('+Math.round(x.c)+' g)</span></p></div>';});
     if(!m.length)h+='<div class="er">'+I('eat')+'<p><b>Đã hết món của chặng này</b><span>đói thì dùng món của chặng sau, bù lại ở trạm</span></p></div>';
     else if(m.length>3)h+='<p class="sub pad">và '+(m.length-3)+' lần nữa</p>';
     if(l.c1-planned(i)>10)h+='<p class="sub pad">Món đã xếp thấp hơn mức cần khoảng '+r5(l.c1-planned(i))+' g carb, ăn bù ở trạm.</p>';
   }
-  h+='<div class="er">'+I('d')+'<p><b>Khoảng nửa lít mỗi giờ</b><span>tới trạm cần '+lit(Math.max(.1,l.rest*.45))+' L, uống từng ngụm khi khát</span></p></div>';
+  h+='<div class="er">'+I('d')+'<p><b>Khoảng nửa lít mỗi giờ</b><span>'+(pr?'tới cuối route':'tới trạm')+' cần '+lit(Math.max(.1,l.rest*.45))+' L, uống từng ngụm khi khát</span></p></div>';
   if(st){
     var hot=st.has.indexOf('m')>=0,lack=nx&&S.food.length?nx.c1-planned(nx.i):0;
     h+='<div class="er">'+I(hot?'m':'f')+'<p><b>'+(nx?'Ở '+l.to:'Về đích')+': '+(hot?'ăn món nóng, súp':'ăn trái cây, bánh')+'</b><span>'+(nx?'châm '+(nx.lo>1.02?'ít nhất '+lit(nx.lo)+' L nước':'đầy 1 L nước')+(lack>15?', lấy thêm '+r5(lack)+' g carb cho chặng sau':''):'rồi lấy túi đồ')+'</span></p></div>';
@@ -242,7 +242,7 @@ function todoCount(){var n=0,a=0;INFO.todo.forEach(function(g){g.items.forEach(f
 function upcoming(t){ // x[4]: listed, but the countdown skips it for the last day
   var o=null;INFO.schedule.forEach(function(d){d.items.forEach(function(x){if(!o&&!x[4]&&(x[1]||x[0])>t)o={d:d.day,x:x};});});return o;}
 function keep(){ // iPhone keeps Safari and the Home Screen page apart, and Safari may clear a page unused for 7 days
-  if(KEY===TRIAL)return '<div class="box"><p><b>Đây là bản thử của màn hình lúc chạy.</b> Đồ bắt buộc và đồ ăn thì tick và nhập ở bản chính nhé.</p><a class="btn" href="../trail/">Mở bản chính</a></div>';
+  if(KEY===TRIAL)return '<div class="box"><p><b>Đây là bản thử.</b> Bản chính đã có đủ những phần ở đây, dùng bản chính nhé.</p><a class="btn" href="../trail/">Mở bản chính</a></div>';
   if(navigator.standalone!==false||V.demo||!pre(Date.now()/1000))return '';
   return '<div class="box"><p><b>Thêm Cairn vào màn hình chính trước khi tick hay nhập món.</b></p><p class="small">Bấm nút Chia sẻ của Safari, chọn thêm vào màn hình chính, rồi mở từ đó một lần khi có mạng. Những gì lưu trong Safari không sang bên đó, và Safari có thể tự xoá nếu lâu không mở.</p></div>';
 }
@@ -500,7 +500,7 @@ var ACT={
   mode:function(v){live(false);S.mode=v;save();if(V.page==='setup')draw();else go('main');},wave:function(v){S.wave=v;save();draw();},late:function(v){S.late=v==='1';save();draw();},
   dropGpx:function(){S.gpx=null;save();draw();},
   target:function(v){S.practice.target=Math.max(600,S.practice.target+(+v));save();draw();},
-  go:function(){S.practice.start=Date.now()/1000;S.obs.practice=[];save();draw();},
+  go:function(){V.msg=null;S.practice.start=Date.now()/1000;S.obs.practice=[];save();draw();},
   restart:function(){S.practice.start=0;S.obs.practice=[];save();draw();},
   learn:function(){R=route();var e=T.estimate(R,obs(),prior());S.k=e.k;S.sd=Math.max(.12,e.sd);S.kw=1.5;S.kFrom='practice';save();V.msg={t:'Đã lấy tốc độ của buổi thử.'};draw();window.scrollTo(0,0);},
   k:function(v){var s=(S.gpx||DRAWN),r=T.build(s.pts,s.ele,[]),h=T.ref(r,0,r.total),f=Math.round(S.k*h/900+(+v))*900;S.k=Math.max(8*3600,Math.min(24*3600,f))/h;S.kFrom='hand';S.sd=.2;S.kw=1;save();draw();},
