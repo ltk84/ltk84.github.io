@@ -10,5 +10,5 @@ Everything runs and stays on the phone. No server, no account.
 - `race.js`: official time chart. `route.js`: route drawn from the public map on the race page, not the organisers' GPX. A GPX loaded in the page replaces it, on that phone only.
 - `info.js`: gear, schedule, stations and food rules, with page numbers of the Runner Guide. `art.js`: the pictures and icons. `font/`: Barlow Condensed (OFL).
 - `trail-thu/` is the earlier trial, same code: own storage key and own offline copy. `trail/` takes over what was saved there once (`took` in `load`).
-- After changing any file, raise the number in `NAME` in `sw.js`, or phones keep the old copy.
+- After changing any file, raise `V` in `sw.js` and every `?v=` in `index.html` to the same number, or phones keep the old copy or mix two versions.
 - Tests: `node --test _test/core.test.js`, `node _test/sim.js`, `node _test/page.js <path to jsdom>`.

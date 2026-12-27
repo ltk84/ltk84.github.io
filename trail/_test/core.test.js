@@ -33,3 +33,8 @@ test('the ground ahead: pieces cover the route, heights agree, the next real cli
   x=T.terrain(r,9000);A.equal(x.now.kind,'up');near(x.now.b,10250,150);
   for(let s=0;s<=r.total;s+=170){const q=T.terrain(r,s);A.ok(q.now.b>=q.now.a&&isFinite(q.now.g));if(q.next){A.ok(q.next.a>=q.now.b-51);A.ok(q.next.h>=30)}}
   const flat=T.build([[10,106,0],[10,106.02,2190]],Array(45).fill(3),[]);A.equal(T.terrain(flat,500).next,null)});
+
+test('index.html and sw.js carry the same version number',function(){
+  var fs=require('fs'),d=require('path').join(__dirname,'..'),v=/V='(\d+)'/.exec(fs.readFileSync(d+'/sw.js','utf8'))[1],h=fs.readFileSync(d+'/index.html','utf8');
+  var all=h.match(/\?v=\d+/g);if(all.length!==7||all.some(function(x){return x!=='?v='+v;}))throw new Error('version mismatch: '+all+' / '+v);
+});
