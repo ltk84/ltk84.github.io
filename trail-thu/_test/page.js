@@ -15,6 +15,7 @@ function open(at,store,geo,url,x){
 }
 const gpx=(raw,time)=>'<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'+raw.map((p,i)=>`<trkpt lat="${p[0]}" lon="${p[1]}"><ele>${p[2]}</ele>${time?`<time>${new Date((1.79e9+time(i))*1000).toISOString()}</time>`:''}</trkpt>`).join('')+'</trkseg></trk></gpx>';
 const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.round((q[2]-p[2])/25));for(let j=0;j<n;j++){const w=j/n;dense.push([p[0]+(q[0]-p[0])*w,p[1]+(q[1]-p[1])*w,T.at(R.ele,p[2]+(q[2]-p[2])*w)])}});
+const near=(a,b)=>A.ok(Math.abs(a-b)<1.5,a+' vs '+b);
 (async()=>{
   const st=C.waves.A;let p=open(st-13*86400);console.log('before:',p.hero());A.match(p.hero(),/Còn 13 ngày/);A.match(p.text(),/Gan Reo/);
   await p.fix([10.78,106.7]);A.match(p.text(),/cách route \d+ km/);A.equal(JSON.parse(p.store()).obs.race.length,0);
@@ -75,6 +76,17 @@ const dense=[];R.pts.forEach((p,i)=>{const q=R.pts[i+1]||p,n=Math.max(1,Math.rou
     y.tap('tab','main');y.g.err=1;y.g.pos=null;y.tap('live');A.match(y.text(),/Đang theo liên tục/);await new Promise(r=>setTimeout(r,15));A.match(y.text(),/tìm mục Safari/);A.equal(y.w.document.querySelector('.sw').getAttribute('aria-checked'),'false');
     const n=open(st+600);A.match(n.text(),/Chưa có vị trí/);A.match(n.text(),/Bấm một lần, bấm Cho phép/);n.tap('pick');n.w.document.getElementById('km').value='2';n.tap('useKm');n.tap('pick');n.tap('undo');A.match(n.hero(),/Chưa có vị trí/);
     const w0=open(st-86400);A.match(w0.text(),/Chưa nạp GPX của giải/);await w0.file('gpxRace','50k.gpx',gpx(dense));A.match(w0.text(),/Đã nạp GPX của giải/);w0.tap('mode','practice');A.ok(w0.w.document.getElementById('gpxPractice'));w0.tap('mode','race');A.match(w0.hero(),/Còn/)}
+  // the map: two fingers zoom, one finger moves it only when zoomed, buttons, and pinches elsewhere are turned down
+  {const y=open(st+3600,JSON.stringify({obs:{race:[{t:st+3000,s:5600,src:'gps'}],practice:[]}}));y.tap('tab','map');const D=y.w.document,box=()=>D.querySelector('.mapbox'),tick=()=>new Promise(r=>setTimeout(r,40)),
+      dot=()=>{const c=[...D.querySelectorAll('.map circle')].pop();return[+c.getAttribute('cx'),+c.getAttribute('cy')]},
+      ev=(n,...p)=>{const e=new y.w.Event(n,{bubbles:true,cancelable:true});e.touches=p.map(q=>({clientX:q[0],clientY:q[1]}));box().dispatchEvent(e);return e.defaultPrevented};
+    const d0=dot();A.equal(ev('touchstart',[100,100]),false);A.equal(ev('touchmove',[100,160]),false);ev('touchend');await tick();A.deepEqual(dot(),d0);A.ok(!/ z/.test(box().className));
+    A.equal(ev('touchstart',[100,100],[200,100]),true);A.equal(ev('touchmove',[50,100],[250,100]),true);await tick();A.ok(/ z/.test(box().className));
+    let d1=dot();near(d1[0],(d0[0]-150)*2+150);near(d1[1],(d0[1]-100)*2+100);
+    ev('touchend',[250,100]);A.equal(ev('touchmove',[230,90]),true);await tick();let d2=dot();near(d2[0],d1[0]-20);near(d2[1],d1[1]-10);ev('touchend');
+    ev('touchstart',[50,100],[250,100]);ev('touchmove',[140,100],[160,100]);await tick();A.ok(!/ z/.test(box().className));near(dot()[0],d0[0]);ev('touchend');
+    y.tap('mzoom','2');A.ok(/ z/.test(box().className));near(dot()[0],179);y.tap('mzoom','2');y.tap('mzoom','2');A.ok(D.querySelector('[data-a=mzoom]').disabled);y.tap('tab','info');y.tap('mzoom','2');A.ok(/dk/.test(box().className));y.tap('tab','map');A.ok(!/ z/.test(box().className));
+    const g=new y.w.Event('gesturestart',{bubbles:true,cancelable:true});D.querySelector('.hero').dispatchEvent(g);A.ok(g.defaultPrevented);A.ok(!/NaN/.test(box().innerHTML))}
   // both cut-off tables
   let z=open(st-86400);A.match(z.text(),/bảng giờ trên web ghi 13:00, sổ tay giải ghi 14:00/);z.tap('setup');z.tap('late','1');z.tap('home');A.match(z.text(),/cut-off 14:00/);
   // finger on the picture

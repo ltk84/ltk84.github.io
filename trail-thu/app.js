@@ -2,7 +2,7 @@
 'use strict';
 var T=window.Trail,RACE=window.TRAIL_RACE,DRAWN=window.TRAIL_ROUTE,INFO=window.TRAIL_INFO,ART=window.TRAIL_ART,LIVE='trail.v1',TRIAL='trail-thu.v1',KEY=/\/trail-thu\//.test(location.pathname)?TRIAL:LIVE;
 var $view=document.getElementById('view'),$bar=document.getElementById('bar');
-var S=load(),V={page:'main',ask:null,msg:null,busy:false,demo:null,zoom:false,live:false,offline:'checking',open:{},seg:'bring',add:false},R=null,liveId=null,lock=null;
+var S=load(),V={page:'main',ask:null,msg:null,busy:false,demo:null,zoom:false,live:false,offline:'checking',mz:{k:1,x:0,y:0},open:{},seg:'bring',add:false},R=null,liveId=null,lock=null;
 
 /* ---------- state ---------- */
 function load(){
@@ -98,17 +98,20 @@ function stage(F,t,H,top,close){
   return ART.scene({H:H,top:top,hi:hi,a:a,b:b,me:s,dot:!pre(t),hour:hour(t),ele:function(x){return T.at(R.ele,x);},label:'Độ cao cả route'+(pre(t)?'':', đang ở km '+km(s)),
     gates:R.gates.filter(function(g){return !close||g.s>s;}).map(function(g){var i=R.gates.indexOf(g);return {s:g.s,n:i+1,cut:!!(g.cut||g.off),next:F.next&&F.next.g===g};})});
 }
-function map(F,dark){
+/* the route map: V.mz = {k,x,y}, how far it is zoomed and moved, in units of its own drawing; lines and labels keep their size */
+function map(F,dark){return '<div class="mapbox'+(V.mz.k>1?' z':'')+(dark?' dk':'')+'"><div class="mapv">'+mapSvg(F,dark)+'</div><div class="mz"><button type="button" data-a="mzoom" data-v="2" aria-label="Phóng to bản đồ"'+(V.mz.k>=MZ?' disabled':'')+'>+</button><button type="button" data-a="mzoom" data-v="0.5" aria-label="Thu nhỏ bản đồ"'+(V.mz.k<=1?' disabled':'')+'>−</button></div></div>';}
+function mapSvg(F,dark){
   var p=R.pts,la0=90,la1=-90,lo0=180,lo1=-180;p.forEach(function(q){la0=Math.min(la0,q[0]);la1=Math.max(la1,q[0]);lo0=Math.min(lo0,q[1]);lo1=Math.max(lo1,q[1]);});
   var c=Math.cos((la0+la1)/2*Math.PI/180),w=(lo1-lo0)*c||1e-4,h=(la1-la0)||1e-4,W=358,k=Math.min((W-60)/w,(dark?300:380)/h),H=Math.max(140,h*k+44),ox=(W-w*k)/2;
-  function P(q){return [ox+(q[1]-lo0)*c*k,22+(la1-q[0])*k];}
+  var z=V.mz;V.mh=H;z.x=Math.max(0,Math.min(W*(z.k-1),z.x));z.y=Math.max(0,Math.min(H*(z.k-1),z.y));
+  function P(q){return [(ox+(q[1]-lo0)*c*k)*z.k-z.x,(22+(la1-q[0])*k)*z.k-z.y];}
   function pos(s){for(var i=1;i<p.length-1&&p[i][2]<s;i++);var u=(s-p[i-1][2])/((p[i][2]-p[i-1][2])||1);return [p[i-1][0]+(p[i][0]-p[i-1][0])*u,p[i-1][1]+(p[i][1]-p[i-1][1])*u];}
   function line(list){return 'M'+list.map(function(q){q=P(q);return q[0].toFixed(1)+' '+q[1].toFixed(1);}).join('L');}
   var on=!pre(now()),s=on&&F.last?F.last.s:0,done=p.filter(function(q){return q[2]<s;});if(s>0)done.push(pos(s));
   var g='',seen=[],xy=p.map(P),ink=dark?'#fff':'var(--ink)';
   R.gates.forEach(function(q,i){var z=P(pos(q.s)),hit=function(d){return xy.filter(function(o){return Math.abs(o[1]-z[1])<9&&(o[0]-z[0])*d>5&&(o[0]-z[0])*d<22;}).length;},a=hit(1),b=hit(-1),side=a===b?(z[0]>W/2?1:-1):a<b?1:-1,y=z[1]+5;seen.forEach(function(o){if(o.side===side&&Math.abs(o.y-y)<15&&Math.abs(o.x-z[0])<30)y=o.y+16;});seen.push({side:side,y:y,x:z[0]});
     g+='<circle cx="'+z[0]+'" cy="'+z[1]+'" r="5.500" fill="'+(q.cut?'#ffd45e':'#fff')+'" stroke="#0b4a3a" stroke-width="2"/><text x="'+(z[0]+side*11)+'" y="'+y+'" text-anchor="'+(side>0?'start':'end')+'" style="fill:'+ink+'">'+(i+1)+'</text>';});
-  var m=P(pos(s)),st=P(p[0]);
+  var m=P(pos(s)),st=P(p[0]);V.mp=on?m:null;
   return '<svg viewBox="0 0 '+W+' '+Math.round(H)+'" role="img" aria-label="Bản đồ route" class="map"><path d="'+line(p)+'" fill="none" stroke="'+(dark?'#dfe9e4':'var(--trail)')+'" stroke-width="4" stroke-linejoin="round"/>'+
     (done.length>1?'<path d="'+line(done)+'" fill="none" stroke="var(--done)" stroke-width="6" stroke-linejoin="round"/>':'')+g+
     '<text x="'+(st[0]+12)+'" y="'+(st[1]+4)+'" style="fill:'+ink+'">Xuất phát</text>'+(on?'<circle cx="'+m[0]+'" cy="'+m[1]+'" r="8" fill="#b01818" stroke="#fff" stroke-width="3.500"/>':'<circle cx="'+st[0]+'" cy="'+st[1]+'" r="5.500" fill="#b01818" stroke="#fff" stroke-width="2.500"/>')+'</svg>';
@@ -437,7 +440,7 @@ function live(on){
   if(lock){try{lock.release();}catch(e){}lock=null;}
   if(on&&navigator.geolocation){
     var seen=0;
-    liveId=navigator.geolocation.watchPosition(function(p){var t=Date.now();if(t-seen<15000||p.coords.accuracy>60)return;seen=t;S.gps=true;place(p.coords.latitude,p.coords.longitude,p.coords.accuracy,true);if(PAGES[V.page]===undefined||V.page==='stn'||V.page==='map')stay();},function(e){if(e.code===1){live(false);V.msg={t:denied(),pick:true};draw();}}, {enableHighAccuracy:true,maximumAge:5000});
+    liveId=navigator.geolocation.watchPosition(function(p){var t=Date.now();if(t-seen<15000||p.coords.accuracy>60)return;seen=t;S.gps=true;place(p.coords.latitude,p.coords.longitude,p.coords.accuracy,true);if(PAGES[V.page]===undefined||V.page==='stn'||V.page==='map'){if(!held())stay();}},function(e){if(e.code===1){live(false);V.msg={t:denied(),pick:true};draw();}}, {enableHighAccuracy:true,maximumAge:5000});
     if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){if(V.live)lock=l;else l.release();}).catch(function(){});
   }
 }
@@ -463,7 +466,7 @@ function draw(){
 var PAGES={pick:pick,setup:setup,food:asRace(food),gear:gear,info:asRace(info)},TABS=[['main','run','Chạy'],['food','eat','Ăn uống'],['gear','pack','Chuẩn bị'],['info','race','Giải']],RUNTABS=[TABS[0],['stn','flag','Trạm'],['map','map','Bản đồ'],TABS[1],TABS[3]],BODY={main:main,stn:stn,map:mapTab};
 function body(){return BODY[V.page];}
 function stay(){var y=window.pageYOffset;draw();window.scrollTo(0,y);}
-function go(p){V.page=p;V.sure=false;draw();window.scrollTo(0,0);}
+function go(p){V.mz={k:1,x:0,y:0};V.page=p;V.sure=false;draw();window.scrollTo(0,0);}
 function used(id){var u=0;for(var i in S.plan)u+=S.plan[i][id]||0;return u;}
 function trim(){S.food.forEach(function(f){var x=used(f.id)-f.q;for(var i=9;i>=0&&x>0;i--)while(S.plan[i]&&S.plan[i][f.id]>0&&x>0){S.plan[i][f.id]--;x--;}});}
 function num(id){var e=document.getElementById(id);return e?parseFloat(String(e.value).replace(',','.')):NaN;}
@@ -490,6 +493,7 @@ var ACT={
     S.food.slice().sort(function(a,b){return b.c-a.c;}).forEach(function(f){for(var n=0;n<f.q;n++){var b=0,w=-1e9;L.forEach(function(l,i){var d=l.h*40-has[i];if(!l.past&&d>w){w=d;b=i;}});if(f.c>0&&w<=0)return;if(!f.c){b=n%L.length;}has[b]+=f.c;S.plan[b]=S.plan[b]||{};S.plan[b][f.id]=(S.plan[b][f.id]||0)+1;}});save();})();stay();},setup:function(){V.msg=null;go('setup');},pick:function(){V.msg=null;V.ask=null;go('pick');},
   theme:function(){S.theme=night()?'day':'night';save();draw();},
   fix:fix,clear:function(){V.msg=null;V.ask=null;draw();},zoom:function(){V.zoom=!V.zoom;draw();},
+  mzoom:function(v){var m=V.mp,a=m&&m[0]>=0&&m[0]<=358&&m[1]>=0&&m[1]<=V.mh?m:[179,V.mh/2];mapZoom(V.mz.k*(+v),a[0],a[1],+v>1&&V.mz.k===1?[179,V.mh/2]:a);stay();},
   choose:function(v){addObs({t:V.ask.t,s:Math.round(+v),src:'gps'});V.ask=null;draw();},
   at:function(v){manual(+v);},useKm:function(){var k=num('km');if(!(k>=0)||k*1000>R.total+3000){document.getElementById('km').focus();return;}manual(k*1000);},
   undo:function(){(practice()?S.obs.practice:S.obs.race).pop();save();if(V.page==='pick')V.page='main';draw();},
@@ -545,10 +549,33 @@ function peek(e){ // finger on the picture: height, slope and time there
   if(pre(t)){if(R.start)w=', khoảng '+clock(R.start+S.k*T.ref(R,0,s));}else if(F.est&&s>F.last.s)w=', khoảng '+clock(F.last.t+F.est.k*T.ref(R,F.last.s,s));
   out.innerHTML='<b>Km '+km(s)+'</b>, cao '+thou(T.at(R.ele,s))+' m, '+(T.kind(g)==='up'?'lên '+pct(g):T.kind(g)==='down'?'xuống '+pct(g):'thoai thoải')+w;
 }
+var MZ=8;
+function mapZoom(k,u,v,to){ // what is drawn at (u,v) ends up at `to`
+  var z=V.mz,n=Math.max(1,Math.min(MZ,k));if(n<1.05)n=1;to=to||[u,v];
+  V.mz={k:n,x:(u+z.x)/z.k*n-to[0],y:(v+z.y)/z.k*n-to[1]};
+}
+/* two fingers zoom the map; one finger moves it once it is zoomed, and scrolls the page as usual when it is not */
+function boxOf(e){var t=e.target;while(t&&t!==document){if(t.className&&/\bmapbox\b/.test(t.className))return t;t=t.parentNode;}return null;}
+function fingers(e,b){var r=b.getBoundingClientRect(),q=358/(r.width||358),p=[].slice.call(e.touches,0,2).map(function(t){return [(t.clientX-r.left)*q,(t.clientY-r.top)*q];}),a=p[0],c=p[1]||p[0];
+  return {n:p.length,u:(a[0]+c[0])/2,v:(a[1]+c[1])/2,d:Math.max(20,Math.sqrt(Math.pow(a[0]-c[0],2)+Math.pow(a[1]-c[1],2)))};}
+function held(){return !!V.hold&&Date.now()-V.ht<8000;} // a finger is on the map: no redraw under it
+function mapDraw(b){if(V.mraf)return;V.mraf=requestAnimationFrame(function(){V.mraf=0;if(!R||!document.body.contains(b))return;var info=V.page==='info',f=function(){return mapSvg(facts(),info);};b.firstChild.innerHTML=info?asRace(f)():f();b.className='mapbox'+(V.mz.k>1?' z':'')+(info?' dk':'');var x=b.querySelectorAll('.mz button');x[0].disabled=V.mz.k>=MZ;x[1].disabled=V.mz.k<=1;});}
+function mapTouch(e){
+  var b=boxOf(e);if(!b){return;}
+  if(e.type==='touchstart'||e.type==='touchend'||e.type==='touchcancel'){V.ht=Date.now();V.hold=e.touches.length?fingers(e,b):null;if(e.type==='touchstart'&&e.touches.length>1&&e.cancelable)e.preventDefault();return;}
+  V.ht=Date.now();var h=V.hold;if(!h||!e.touches.length)return;
+  if(h.n<2&&V.mz.k===1)return;
+  if(e.cancelable)e.preventDefault();
+  var f=fingers(e,b);if(f.n!==h.n){V.hold=f;return;}
+  mapZoom(V.mz.k*(f.n>1?f.d/h.d:1),h.u,h.v,[f.u,f.v]);V.hold=f;mapDraw(b);
+}
+['touchstart','touchmove','touchend','touchcancel'].forEach(function(n){document.addEventListener(n,mapTouch,{passive:false});});
+// iPhone Safari ignores the viewport's zoom limits, so the page itself turns down pinches; the map does its own zooming above
+['gesturestart','gesturechange'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();},{passive:false});});
 ['touchstart','touchmove','mousedown'].forEach(function(n){document.addEventListener(n,peek,{passive:true});});
 document.addEventListener('mousemove',function(e){if(e.buttons)peek(e);});
 document.addEventListener('visibilitychange',function(){if(document.hidden)return;draw();if(V.page==='main'&&!V.demo&&S.gps&&R&&R.start&&now()>=R.start&&now()<R.start+86400&&!V.live&&!V.ask){var o=obs(),l=o[o.length-1];if(now()-l.t>120&&l.s<R.total-100)fix();}});
-setInterval(function(){if(!document.hidden&&body()&&!V.demo&&!V.busy&&!V.ask){var y=window.pageYOffset;draw();window.scrollTo(0,y);}},30000);
+setInterval(function(){if(!document.hidden&&body()&&!V.demo&&!V.busy&&!V.ask&&!held()){var y=window.pageYOffset;draw();window.scrollTo(0,y);}},30000);
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(){return navigator.serviceWorker.ready;}).then(function(){V.offline='ready';if(V.page==='setup')draw();}).catch(function(){V.offline='no';if(V.page==='setup')draw();});}else V.offline='no';
 draw();
 })();

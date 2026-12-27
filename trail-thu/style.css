@@ -9,7 +9,7 @@
 .night{--bg:#070d0a;--ink:#eef3f0;--mute:#a6b5ae;--line:#283630;--soft:#121b17;--pine:#0a2c23;--accent:#8fd8b8;--on:#06110c;
 --ok:#7fe0ae;--tight:#ffcf66;--short:#ff9a90;--ok-bg:#0c3323;--tight-bg:#3a2c07;--short-bg:#4a1210;--tight-on:#ffe3a1;--trail:#5d766b;--done:#8fd8b8}
 @media (display-mode:standalone){:root{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;touch-action:pan-y}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:560px;margin:0 auto;padding:0 16px calc(var(--sab) + 90px)}
@@ -190,3 +190,8 @@ a.btn{color:inherit;text-decoration:none;line-height:34px}
 .er.on b{font-size:19px}
 #bar nav.five button{font-size:15px}
 .er.meal{padding:4px 0}.er.meal p{display:flex;align-items:baseline}.er.meal b{flex:none;min-width:52px;margin-right:10px}.er.meal span{font-size:16px}.er.meal.on span{color:var(--ink);font-weight:600}
+html,body{max-width:100%}
+.mapbox{position:relative;margin-top:8px}.mapbox.z{touch-action:none}
+.mapv{pointer-events:none;overflow:hidden;border-radius:8px}.mapbox.z .mapv{background:var(--soft)}.mapbox.dk.z .mapv{background:rgba(255,255,255,.07)}
+.mz{position:absolute;left:0;bottom:8px;width:48px}.mz button{display:block;width:48px;height:48px;border:1.5px solid var(--accent);background:var(--bg);color:var(--accent);font-size:26px;font-weight:600;line-height:1}
+.mz button+button{margin-top:8px}.mz button:disabled{opacity:.4}.dk .mz button{border-color:#fff;background:var(--pine);color:#fff}.mapbox.z .mz{left:8px}
