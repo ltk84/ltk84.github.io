@@ -194,7 +194,7 @@
     var title = left === null || left < 0 ? 'Học gì hôm nay?' : left === 0 ? 'Hôm nay thi, chúc bạn đỗ!' : left + ' ngày nữa thi';
     var plots = core.TOPICS.map(function (t) { return { topic: t[0], kind: t[3], value: core.solidity(CARDS, state, t[0]) }; });
     var whole = Math.round(core.solidity(CARDS, state, 0) * 100);
-    var goal = 2 * ROUND, open = openRound(), ready = core.roundCount(CARDS, state, 0, 'today', now);
+    var wrong = missed(0), goal = 2 * ROUND, open = openRound(), ready = core.roundCount(CARDS, state, 0, 'today', now);
     show([
       el('section', { 'class': 'hero' }, [
         el('div', { 'class': 'hero-top' }, [
@@ -213,6 +213,11 @@
         el('p', { text: 'Đăng nhập bằng tài khoản Time để điện thoại và máy tính dùng chung một tiến độ.' }),
         button('Đăng nhập', '', function () { goto('progress'); })
       ]),
+      wrong.all ? el('div', { 'class': 'panel tip' }, [
+        el('b', { text: 'Câu sai thi thử' }),
+        el('p', { text: wrong.all + ' thẻ' + (wrong.fresh ? ', ' + wrong.fresh + ' thẻ chưa học.' : ', đã học hết một lượt.') }),
+        button('Ôn ' + Math.min(ROUND, wrong.all) + ' thẻ câu sai', '', function () { startRound(0, 'wrong'); })
+      ]) : null,
       el('div', { 'class': 'today' }, [
         el('div', { 'class': 'goal' }, [
           draw.ring(log[0] / goal, '', log[0] + ' trên ' + goal + ' thẻ'),
@@ -277,11 +282,18 @@
 
   /* ---- cards ---- */
   var FILTERS = [
+    ['wrong', 'Câu sai thi thử', 'Thẻ chưa vững ra trước, học vượt giới hạn ngày', 'ops'],
     ['today', 'Theo lịch', 'Tới hạn, thêm thẻ mới trong giới hạn ngày', 'loop'], ['new', 'Chưa học', 'Chỉ thẻ mới, học vượt giới hạn ngày', 'bolt'],
     ['often', 'Hay sai', 'Đã quên từ 3 lần trở lên', 'shield'], ['all', 'Tất cả', 'Ôn trước hạn, thẻ mới vẫn theo giới hạn', 'box']
   ];
+  /* The learner's own cards from mock exams: how many, and how many not started. */
+  function missed(topic) {
+    var list = core.pickCards(CARDS, state, topic, 'wrong', Date.now());
+    return { all: list.length, fresh: list.filter(function (c) { return core.getCard(state, c.id).type === core.NEW; }).length };
+  }
   function cardsHome() {
     var now = Date.now(), open = openRound(), n, chosen;
+    if (setup.filter === 'wrong' && !missed(setup.cardTopic).all) setup.filter = 'today';
     function count(f) { return core.roundCount(CARDS, state, setup.cardTopic, f, now); }
     if (open && open.kind === 'cards') n = kindsLeft();
     chosen = Math.min(ROUND, count(setup.filter));
@@ -294,7 +306,7 @@
       ]) : null,
       n ? el('h2', { text: 'Bắt đầu lượt khác' }) : null,
       field('Chủ đề', topicSelect('card-topic', setup.cardTopic, function (v) { setup.cardTopic = v; redraw(cardsHome); }), 'card-topic'),
-      el('ul', { 'class': 'rows pick' }, FILTERS.map(function (f) {
+      el('ul', { 'class': 'rows pick' }, FILTERS.filter(function (f) { return f[0] !== 'wrong' || missed(setup.cardTopic).all; }).map(function (f) {
         return el('li', {}, el('button', { type: 'button', 'class': 'row', 'aria-pressed': String(setup.filter === f[0]), click: function () { setup.filter = f[0]; redraw(cardsHome); } }, [
           draw.glyph(f[3]),
           el('span', { 'class': 'grow' }, [el('span', { 'class': 'name', text: f[1] }), el('span', { 'class': 'sub', text: f[2] })]),
@@ -358,7 +370,7 @@
     var c = cardById[id], t = topicById[c.t], card = core.getCard(state, id), labels = core.previews(card, now), kinds = kindsLeft();
     var face = el('div', { 'class': 'card' + (flipped ? ' flipped' : ''), lang: 'en' }, [
       el('div', { 'class': 'card-top', style: 'background-color:' + draw.KINDS[t[3]][0], lang: 'vi' }, [
-        draw.line(draw.KINDS[t[3]][1]), el('span', { text: t[1] }), c.x ? el('b', { text: 'Bẫy hay gặp' }) : null
+        draw.line(draw.KINDS[t[3]][1]), el('span', { text: t[1] }), el('span', { 'class': 'grow' }), state.w[id] ? el('b', { 'class': 'missed', text: 'Câu sai' }) : null, c.x ? el('b', { text: 'Bẫy hay gặp' }) : null
       ]),
       el('div', { 'class': 'card-body' }, [
         el('div', { 'class': 'front', html: c.c ? core.clozeHtml(c.f, c.c, flipped) : c.f }),
@@ -408,7 +420,8 @@
           : el('p', { html: p.text });
       })) : b.points.length ? el(b.points.length > 1 ? 'ul' : 'div', { 'class': 'points' }, b.points.map(function (p) {
         return el(b.points.length > 1 ? 'li' : 'p', { html: (p.term ? '<b>' + p.term + '</b>: ' : '') + p.text });
-      })) : null
+      })) : null,
+      c.src ? sourceLink(c) : null
     ]);
   }
   /* Swipe a turned card: right is Good, left is Again. */
