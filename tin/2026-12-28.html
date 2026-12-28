@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#a9d8f5">
+<title>Log S3 nhẹ đi 60% · Tin sáng</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root{--ground:#a9d8f5;--ink:#101c42;--on:#eaf5ff;--hot:#ff4d6a}
+.src li{border-top-color:rgba(234,245,255,.4)}
+.bill{background:#fffef8;color:#101c42;padding:20px 20px 26px;font-size:17px;line-height:1.35;-webkit-mask:none}
+.bill p{display:flex;justify-content:space-between;padding:11px 0;border-bottom:2px dotted rgba(16,28,66,.4)}
+.bill p:last-child{border:0}
+.bill span{flex:none;margin-right:16px}
+.bill b{text-align:right;word-break:break-word}
+.zig{display:block;height:12px;width:100%}
+.cuts button{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;margin-top:-2px;border-radius:0;background:#fffef8;font-size:16px;min-height:50px;padding:0 14px}
+.cuts button:first-child{border-radius:4px 4px 0 0}.cuts button:last-child{border-radius:0 0 4px 4px}
+.cuts em{font-style:normal;flex:none;margin-left:12px}
+.cuts .off{background:none}.cuts .off span{text-decoration:line-through;text-decoration-color:var(--hot);-webkit-text-decoration-color:var(--hot)}
+.row{display:flex;align-items:flex-end;justify-content:space-between}
+.row .big{font-size:78px}
+.row .unit{text-align:right}
+.track{height:16px;border:2px solid var(--ink);margin-top:12px;background:#fffef8}
+.track div{height:100%;background:var(--ink);transition:width .25s}
+#lost{min-height:44px}
+#ans{min-height:78px}
+@media (min-width:900px){.cuts{margin-top:18px!important}.row .big{font-size:110px}.bill{font-size:19px;padding:26px 28px 32px}}
+@media (max-width:899px){#two{max-width:330px;margin:0 auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+
+<section data-chup="#r0"><div class="in">
+ <div class="a">
+  <div class="top"><span>Tin sáng</span><span>28/12/2026</span></div>
+  <h1>Một dòng log S3 giờ có thể nhẹ đi 60%</h1>
+  <p class="txt">Từ 17/12, AWS cho chọn trường nào được ghi vào log truy cập S3, khi log gửi qua CloudWatch.</p>
+ </div>
+ <div class="b">
+  <figure class="pic"><svg id="roll" viewBox="0 0 400 334" role="img" aria-label="Một dòng log đủ 29 trường nặng 1.061 byte, chỉ giữ 11 trường bắt buộc còn 428 byte"></svg></figure>
+  <div class="pair"><button id="r0">Đủ 29 trường</button><button id="r1">Chỉ 11 bắt buộc</button></div>
+  <p class="small">Mỗi vạch là một trường. Đo trên bản ghi mẫu của AWS.</p>
+ </div>
+</div></section>
+
+<section class="dark"><div class="in">
+ <div class="a">
+  <h2>Mỗi lần mở một file, S3 ghi một tờ biên lai</h2>
+  <p class="txt">Khi bật log truy cập, S3 ghi lại ai đã đọc hay xoá file nào, và kết quả ra sao.</p>
+  <p class="txt">Với bản ghi đầy đủ như mẫu, một triệu lượt mở file là khoảng 1 GB log.</p>
+ </div>
+ <div class="b">
+  <figure class="pic">
+   <svg class="zig" viewBox="0 0 400 12" preserveAspectRatio="none" aria-hidden="true"><path id="z1" fill="#fffef8"/></svg>
+   <div class="bill">
+    <p><span>Lúc</span><b>14:32:16 ngày 29/4</b></p>
+    <p><span>Ai</span><b>DataAnalystRole</b></p>
+    <p><span>Làm gì</span><b>Đọc file</b></p>
+    <p><span>File</span><b>quarterly-summary.parquet</b></p>
+    <p><span>Kết quả</span><b>200, thành công</b></p>
+   </div>
+   <svg class="zig" viewBox="0 0 400 12" preserveAspectRatio="none" aria-hidden="true"><path id="z2" fill="#fffef8"/></svg>
+  </figure>
+  <p class="small">Năm dòng này rút từ bản ghi mẫu của AWS. Bản đầy đủ có 29 trường.</p>
+ </div>
+</div></section>
+
+<section data-chup="#cuts button:nth-child(2)|#cuts button:nth-child(1)"><div class="in">
+ <div class="a">
+  <h2>Thử xé bớt biên lai</h2>
+  <div class="cuts pic" id="cuts"></div>
+ </div>
+ <div class="b">
+  <div class="row" style="margin-top:20px"><div class="big" id="w"></div><div class="unit">byte<br>mỗi dòng</div></div>
+  <div class="track" aria-hidden="true"><div id="tb"></div></div>
+  <p class="txt" id="usd" aria-live="polite"></p>
+  <p class="small" id="lost"></p>
+ </div>
+</div></section>
+
+<section class="dark"><div class="in">
+ <div class="a">
+  <h2>Bỏ trường nào là mất trường đó</h2>
+  <p class="txt">Đổi lựa chọn chỉ có tác dụng với log mới. Sau này bật lại, các dòng cũ vẫn thiếu.</p>
+  <p class="txt">Nên nghĩ trước: khi có sự cố, mình có cần địa chỉ IP không?</p>
+ </div>
+ <div class="b">
+  <figure class="pic"><svg id="line" viewBox="0 0 400 250" role="img" aria-label="Các dòng log theo thời gian: đủ trường, rồi bị bỏ bớt, rồi bật lại. Khoảng giữa không được bù."></svg></figure>
+ </div>
+</div></section>
+
+<section data-chup="#q1"><div class="in">
+ <div class="a">
+  <div class="big">0 USD</div>
+  <p class="unit" style="margin-top:12px">Phí gửi log, nếu đi đường còn lại</p>
+  <p class="txt">Gửi log thẳng vào một bucket S3 thường thì AWS không tính phí gửi, chỉ tính tiền lưu. Đường này chưa cho chọn trường, và log là chữ thuần.</p>
+ </div>
+ <div class="b">
+  <figure class="pic"><svg id="two" viewBox="0 0 400 196" role="img" aria-label="Qua CloudWatch 0,50 USD mỗi GB, vào bucket S3 thường 0 USD"></svg></figure>
+  <p class="txt"><b>Đố nhanh:</b> cần giữ log một năm, hiếm khi mở ra xem. Đi đường nào rẻ hơn?</p>
+  <div class="pair" style="margin-top:10px"><button id="q0">CloudWatch</button><button id="q1">Bucket S3</button></div>
+  <p class="txt" id="ans" aria-live="polite"></p>
+ </div>
+</div></section>
+
+<section class="dark" style="min-height:0"><div class="in wide"><div class="a">
+ <h2>Nguồn</h2>
+ <ol class="src txt" id="src">
+  <li><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-s3-server-access-logs-field-selection-cloudwatch/">AWS, What's New</a>, 17/12: tính năng mới, mở dần ở các vùng trong vài tuần. AWS không nêu mức tiết kiệm.</li>
+  <li><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/sal-cw-log-format.html">AWS, định dạng log</a>: 29 trường, 11 bắt buộc, bản ghi mẫu.</li>
+  <li><a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/ServerLogs.html">AWS, log truy cập S3</a>: hai đường gửi và cách tính phí.</li>
+  <li><a href="https://aws.amazon.com/cloudwatch/pricing/">AWS, giá CloudWatch</a>: 0,50 USD mỗi GB cho 10 TB đầu mỗi tháng, vùng N. Virginia.</li>
+ </ol>
+ <p class="small">Số byte và số tiền do trang tự tính từ bản ghi mẫu, log thật sẽ khác. Trang này do AI viết và vẽ từ các nguồn trên.</p>
+</div></div></section>
+
+<script>
+(function(){
+'use strict';
+function $(i){return document.getElementById(i);}
+var INK='#101c42',ON='#eaf5ff',SKY='#a9d8f5',HOT='#ff4d6a',PAP='#fffef8';
+function t(x,y,s,size,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+(o.f||INK)+'" text-anchor="'+(o.a||'start')+'"'+(o.w?' style="font-weight:'+o.w+'"':'')+'>'+s+'</text>';}
+function vn(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'.');}
+
+/* reading progress */
+function prog(){var h=document.documentElement,m=h.scrollHeight-window.innerHeight,y=window.pageYOffset;$('bar').style.transform='scaleX('+(m>0?Math.min(1,y/m):0)+')';}
+window.addEventListener('scroll',prog,{passive:true});prog();
+
+/* run once when a picture comes into view */
+var waits=[];
+function seen(el,fn){waits.push([el,fn]);}
+function look(){waits=waits.filter(function(w){var r=w[0].getBoundingClientRect();if(r.top<window.innerHeight*.7&&r.bottom>0){w[1]();return false;}return true;});}
+window.addEventListener('scroll',look,{passive:true});
+var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+function run(from,to,ms,fn){if(calm){fn(to);return function(){};}var s=null,stop=false;function f(n){if(stop)return;if(s===null)s=n;var p=Math.min(1,(n-s)/ms);p=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;fn(from+(to-from)*p);if(p<1)requestAnimationFrame(f);}requestAnimationFrame(f);return function(){stop=true;};}
+
+/* the sample record in AWS's own user guide; 1 marks a field that always stays */
+var F=[['schema_version_id','V_1_0',1],['bucket_arn','arn:aws:s3:::my-data-bucket',1],['bucket_name','my-data-bucket'],['request_time','2026-04-29T14:32:16.000Z',1],['bucket_owner_id','79a59df900b949e55d96a1e698fbacedfd6e09d98eacf8f8d5218e7cd47ef2be',1],['remote_ip','203.0.113.45'],['requester','arn:aws:iam::123456789012:role/DataAnalystRole',1],['request_id','3E57427F33A59F07',1],['operation','REST.GET.OBJECT',1],['key_name','reports/2026/quarterly-summary.parquet',1],['request_uri','GET /my-data-bucket/reports/2026/quarterly-summary.parquet HTTP/1.1'],['http_status',200,1],['error_code',null,1],['bytes_sent_size',1048576],['object_size',1048576],['total_duration',45],['turn_around_duration',12],['referer',null],['user_agent','aws-sdk-java/2.20.0'],['version_id',null,1],['host_id','s9lzHYrFp76ZVxRcpX9+5cjAnEH2ROuNkd2BHfIa6UkFVdtjf5mKR3/eTPFvsiP/XV/VLi31234='],['signature_version','SigV4'],['cipher_suite','TLS_AES_128_GCM_SHA256'],['authentication_type','AuthHeader'],['host_header','my-data-bucket.s3.us-east-1.amazonaws.com'],['tls_version','TLSv1.3'],['access_point_arn',null],['acl_required',false],['source_region','us-east-1']];
+function size(cut){var o={};F.forEach(function(f){if(f[2]||cut.indexOf(f[0])<0)o[f[0]]=f[1];});return JSON.stringify(o).length;}
+var OPT=F.filter(function(f){return !f[2];}).map(function(f){return f[0];}),FULL=size([]),LEAST=size(OPT);
+
+/* torn paper edge */
+function zig(up){var d='M0 '+(up?12:0),i;for(i=0;i<20;i++)d+='L'+(i*20+10)+' '+(up?0:12)+'L'+(i*20+20)+' '+(up?12:0);return d+'Z';}
+$('z1').setAttribute('d',zig(true));$('z2').setAttribute('d',zig(false));
+
+/* 1: the receipt, one bar per field, as long as the field is heavy */
+(function(){
+ var H=8.6,X=64,W=272;
+ function draw(p){/* p: 0 all fields, 1 only the mandatory ones */
+  var y=14,s='',bars='';
+  F.forEach(function(f){var k=f[2]?1:1-p,l=JSON.stringify(f[0]).length+JSON.stringify(f[1]).length+2;if(k<.02)return;
+   bars+='<rect x="'+(X+18+(f[2]?0:p*60))+'" y="'+(y+1.6)+'" width="'+(l*2.55)+'" height="'+Math.max(0,H*k-3.2)+'" fill="'+(f[2]?INK:HOT)+'" opacity="'+(f[2]?1:k)+'"/>';y+=H*k;});
+  y+=6;var d='M'+X+' 8',i;for(i=0;i<17;i++)d+='l8 -8l8 8';d+='V'+y;for(i=0;i<17;i++)d+='l-8 8l-8 -8';
+  s=(p>.05?'<path d="M'+X+' '+(y+4)+'V270H'+(X+W)+'V'+(y+4)+'" fill="none" stroke="'+HOT+'" stroke-width="3" stroke-dasharray="7 6" opacity="'+p+'"/>':'')+'<path d="'+d+'Z" fill="'+PAP+'"/>'+bars;
+  s+=t(200,328-p*4,vn(FULL+(LEAST-FULL)*p)+' byte',52,{a:'middle',w:800});
+  $('roll').innerHTML=s;}
+ var stop=null,at=0,timer;
+ function go(v){clearTimeout(timer);if(stop)stop();stop=run(at,v,900,function(p){at=p;draw(p);});$('r0').className=v?'':'on';$('r1').className=v?'on':'';$('r0').setAttribute('aria-pressed',!v);$('r1').setAttribute('aria-pressed',!!v);}
+ draw(0);$('r0').className='on';timer=setTimeout(function(){go(1);},1400);
+ $('r0').onclick=function(){go(0);};$('r1').onclick=function(){go(1);};
+})();
+
+/* 3: tear off groups */
+(function(){
+ var G=[['Mã để nhờ AWS hỗ trợ',['host_id'],'Khó nhờ AWS tra đúng một lượt gọi.'],
+  ['Ai gọi, từ đâu',['remote_ip','user_agent','referer','host_header','source_region','access_point_arn'],'Không còn biết địa chỉ IP và phần mềm đã gọi.'],
+  ['Mã hoá và cách đăng nhập',['signature_version','cipher_suite','authentication_type','tls_version','acl_required'],'Không còn thấy lượt gọi nào dùng mã hoá cũ.'],
+  ['Đường dẫn gọi, tên bucket',['request_uri','bucket_name'],'Không còn thấy nguyên câu lệnh đã gọi. Tên file vẫn còn.'],
+  ['Dung lượng và tốc độ',['bytes_sent_size','object_size','total_duration','turn_around_duration'],'Không còn biết file nào tải chậm hay tốn băng thông.']];
+ var box=$('cuts'),cut=[],b=[];
+ G.forEach(function(g,i){var e=document.createElement('button');e.innerHTML='<span>'+g[0]+'</span><em>'+vn(FULL-size(g[1]))+' byte</em>';box.appendChild(e);b.push(e);
+  e.onclick=function(){var k=cut.indexOf(i);if(k<0)cut.push(i);else cut.splice(k,1);draw();};});
+ var shown=FULL,stop=null;
+ function draw(){var all=[];cut.forEach(function(i){all=all.concat(G[i][1]);});var n=size(all);
+  b.forEach(function(e,i){var off=cut.indexOf(i)>=0;e.className=off?'off':'';e.setAttribute('aria-pressed',off);});
+  if(stop)stop();stop=run(shown,n,350,function(v){shown=v;$('w').textContent=vn(v);});
+  $('tb').style.width=(n/FULL*100)+'%';
+  $('usd').innerHTML='Giả sử mỗi tháng có 1 TB log, phí nhận log là <b>'+vn(512*n/FULL)+' USD</b>'+(cut.length?', thay vì 512 USD.':'.');
+  $('lost').textContent=cut.length?'Đổi lại: '+G[cut[cut.length-1]][2]:'Chạm vào từng nhóm để bỏ. 11 trường bắt buộc thì luôn ở lại.';}
+ $('w').textContent=vn(FULL);draw();
+})();
+
+/* 4: old records never grow back */
+(function(){
+ var s='',i,B=190;
+ for(i=0;i<9;i++){var cut=i>2&&i<6,x=8+i*43.5,h=cut?62:154,y=B-h,j;
+  if(cut)s+='<rect x="'+(x+1)+'" y="'+(B-154)+'" width="34" height="90" fill="none" stroke="'+HOT+'" stroke-width="2" stroke-dasharray="5 5"/>';
+  s+='<path d="M'+x+' '+y+'l6 -6l6 6l6 -6l6 6l6 -6l6 6V'+B+'H'+x+'Z" fill="'+PAP+'"/>';
+  for(j=0;j<(cut?4:11);j++)s+='<rect x="'+(x+6)+'" y="'+(B-13-j*13)+'" width="'+[24,16,20,24,12,22,18,24,14,20,24][j]+'" height="5" fill="'+(j<4?INK:HOT)+'"/>';}
+ s+='<rect x="0" y="'+B+'" width="400" height="3" fill="'+ON+'"/>';
+ s+=t(70,220,'Ghi đủ',24,{a:'middle',f:ON,w:800})+t(200,220,'Bỏ bớt',24,{a:'middle',f:HOT,w:800})+t(200,243,'không bù lại được',19,{a:'middle',f:ON})+t(330,220,'Bật lại',24,{a:'middle',f:ON,w:800});
+ $('line').innerHTML=s;
+})();
+
+/* 5: two routes and a quick question */
+(function(){
+ function route(y,w,name,price,c){return '<path d="M96 98C140 98 130 '+y+' 176 '+y+'H232" fill="none" stroke="'+c+'" stroke-width="'+w+'"/><rect x="226" y="'+(y-40)+'" width="170" height="80" fill="'+INK+'"/>'+t(311,y-8,name,23,{a:'middle',f:ON})+t(311,y+25,price,31,{a:'middle',f:SKY,w:800});}
+ $('two').innerHTML=route(46,16,'CloudWatch','0,50 USD / GB',HOT)+route(150,16,'Bucket S3 thường','0 USD',INK)+'<path d="M14 62H98L88 138H24Z" fill="'+PAP+'" stroke="'+INK+'" stroke-width="4"/><ellipse cx="56" cy="62" rx="42" ry="10" fill="'+PAP+'" stroke="'+INK+'" stroke-width="4"/>'+t(56,110,'Log',27,{a:'middle',w:800});
+ function pick(ok){$('q0').className=ok?'':'on';$('q1').className=ok?'on':'';$('ans').textContent=(ok?'Đúng rồi. ':'Chưa đúng. ')+'Chỉ để dành thì bucket S3 rẻ hơn, vì không mất phí gửi. CloudWatch hợp khi cần tìm trong log thường xuyên.';}
+ $('q0').onclick=function(){pick(false);};$('q1').onclick=function(){pick(true);};
+})();
+look();
+})();
+</script>
+</body>
+</html>
