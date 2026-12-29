@@ -2,7 +2,7 @@ const test=require('node:test'),A=require('node:assert');const{T,R,C,runner}=req
 const r=T.build(R.pts,R.ele,C.gates),near=(a,b,e)=>A.ok(Math.abs(a-b)<=e,`${a} vs ${b} ±${e}`),prior={k:.85,w:1,sd:.2};
 test('Minetti walking cost matches the paper (J/kg/m)',()=>{near(T.minettiWalk(0),2.5,.01);near(T.minettiWalk(.45),17.3,1.2);A.ok(T.minettiWalk(-.1)<T.minettiWalk(0));A.ok(T.minettiWalk(-.45)>T.minettiWalk(-.1))});
 test('steep down is slower than gentle down, up is slower than flat',()=>{A.ok(T.speed(-.05)>T.speed(0));A.ok(T.speed(-.3)<T.speed(-.1));A.ok(T.speed(.2)<T.speed(.05))});
-test('route agrees with the official table',()=>{const up=[378,698,1019,1313,1550,2504,2933,3049];C.gates.forEach((g,i)=>near(T.at(r.up,g.s),up[i],25));near(r.total,54300,1)});
+test('route agrees with the official table: climb, descent and height at every gate',()=>{const down=[360,798,1219,1781,1798,2301,3029,3153],alt=[1497,1395,1309,1086,1266,1649,1394,1382];C.gates.forEach((g,i)=>{near(T.at(r.up,g.s),g.up,15);near(T.at(r.down,g.s),down[i],65);near(T.at(r.ele,g.s),alt[i],15)});near(r.total,54300,1)});
 test('each gate is found where it stands, both Maple Leaf passes told apart',()=>{
   let last={t:C.waves.A,s:0};
   C.gates.forEach(g=>{const t=C.waves.A+.85*T.ref(r,0,g.s),L=T.locate(r,g.lat,g.lon,20,t,last,.85);A.equal(L.state,'on',g.name);near(L.s,g.s,120);last={t,s:L.s}});
@@ -29,11 +29,15 @@ test('an old run with times gives the personal factor',()=>{const q=runner(3,{k:
 test('bad files are refused',()=>{A.throws(()=>T.fromPoints([]));A.throws(()=>T.fromPoints([[1,1,0,0],[1,1.0001,0,0]]))});
 test('the ground ahead: pieces cover the route, heights agree, the next real climb is found',()=>{
   const p=T.pieces(r);near(p[0].a,0,1);near(p[p.length-1].b,r.total,1);p.forEach((q,i)=>{A.ok(q.b>q.a);if(i)A.equal(q.a,p[i-1].b);near(q.h,Math.abs(T.at(r.ele,q.b)-T.at(r.ele,q.a)),.01);if(q.kind!=='flat')A.ok(Math.abs(q.g)>.05)});
-  let x=T.terrain(r,1000);A.equal(x.now.kind,'flat');A.equal(x.next.kind,'down');
-  x=T.terrain(r,9000);A.equal(x.now.kind,'up');near(x.now.b,10250,150);
+  let x=T.terrain(r,1000);A.equal(x.now.kind,'flat');A.equal(x.next.kind,'up');
+  x=T.terrain(r,9000);A.equal(x.now.kind,'up');near(x.now.b,10400,150);
+  x=T.terrain(r,20000);A.equal(x.now.kind,'down');near(x.now.b,23250,150);near(x.next.h,200,15);
   for(let s=0;s<=r.total;s+=170){const q=T.terrain(r,s);A.ok(q.now.b>=q.now.a&&isFinite(q.now.g));if(q.next){A.ok(q.next.a>=q.now.b-51);A.ok(q.next.h>=30)}}
   const flat=T.build([[10,106,0],[10,106.02,2190]],Array(45).fill(3),[]);A.equal(T.terrain(flat,500).next,null)});
 
+test('fewer points, same line: nothing moves by more than the tolerance',()=>{
+  const p=[...Array(3000)].map((_,i)=>[11.9+i*2e-5,108.4+.003*Math.sin(i/90),i*3]),q=T.slim(p,3);A.ok(q.length<p.length/8);A.deepEqual(q[0],p[0]);A.deepEqual(q[q.length-1],p[p.length-1]);
+  p.forEach(o=>A.ok(T.nearby({pts:q},o[0],o[1])[0].d<=3.05))});
 test('index.html and sw.js carry the same version number',function(){
   var fs=require('fs'),d=require('path').join(__dirname,'..'),v=/V='(\d+)'/.exec(fs.readFileSync(d+'/sw.js','utf8'))[1],h=fs.readFileSync(d+'/index.html','utf8');
   var all=h.match(/\?v=\d+/g);if(all.length!==7||all.some(function(x){return x!=='?v='+v;}))throw new Error('version mismatch: '+all+' / '+v);

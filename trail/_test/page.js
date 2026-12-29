@@ -71,11 +71,16 @@ const near=(a,b)=>A.ok(Math.abs(a-b)<1.5,a+' vs '+b);
   {const y=open(st-5*86400);A.match(y.text(),/Nhận BIB và race kit ?Thứ Sáu 8\/1, 08:00 đến 20:00/);y.tap('tab','info');A.match(y.hero(),/Còn 4 ngày.*Thứ Sáu 8\/1/);A.match(y.text(),/Thứ Năm 7\/1/)}
   // one look while running: next climb, both paces, next station, food; the switch and a refused permission
   {const y=open(st+3600,JSON.stringify({obs:{race:[{t:st+3000,s:5600,src:'gps'},{t:st+3590,s:6700,src:'gps'}],practice:[]},food:[{id:'a',n:'Gel',c:25,na:20,q:2}],plan:{0:{a:2}}}));const s=y.text();
-    A.match(s,/Đang lên dốccòn 1,0 km/);A.match(s,/Xuống dốc, cách 1,0 km65 m/);A.match(s,/Cần tối thiểu/);A.match(s,/Hiện tại, \d+ phút qua/);A.match(s,/1Goat TrailMón kèm/);A.match(s,/Gel \(25 g\)/);A.match(s,/Ở Goat Trail: ăn trái cây/);
+    A.match(s,/Đang lên dốccòn 0,7 km/);A.match(s,/Xuống dốc, cách 0,9 km65 m/);A.match(s,/Cần tối thiểu/);A.match(s,/Hiện tại, \d+ phút qua/);A.match(s,/1Goat TrailMón kèm/);A.match(s,/Gel \(25 g\)/);A.match(s,/Ở Goat Trail: ăn trái cây/);
     y.tap('tab','stn:st0');A.ok(y.w.document.getElementById('st0').open);y.tap('tab','map');A.match(y.text(),/Đoạn vừa qua/);A.match(y.text(),/Chạm vào hình/);
     y.tap('tab','main');y.g.err=1;y.g.pos=null;y.tap('live');A.match(y.text(),/Đang theo liên tục/);await new Promise(r=>setTimeout(r,15));A.match(y.text(),/tìm mục Safari/);A.equal(y.w.document.querySelector('.sw').getAttribute('aria-checked'),'false');
     const n=open(st+600);A.match(n.text(),/Chưa có vị trí/);A.match(n.text(),/Bấm một lần, bấm Cho phép/);n.tap('pick');n.w.document.getElementById('km').value='2';n.tap('useKm');n.tap('pick');n.tap('undo');A.match(n.hero(),/Chưa có vị trí/);
-    const w0=open(st-86400);A.match(w0.text(),/Chưa nạp GPX của giải/);await w0.file('gpxRace','50k.gpx',gpx(dense));A.match(w0.text(),/Đã nạp GPX của giải/);w0.tap('mode','practice');A.ok(w0.w.document.getElementById('gpxPractice'));w0.tap('mode','race');A.match(w0.hero(),/Còn/)}
+    const w0=open(st-86400);A.match(w0.text(),/đã có sẵn GPX của giải/);await w0.file('gpxRace','50k.gpx',gpx(dense));A.match(w0.text(),/Đã nạp GPX của giải/);w0.tap('mode','practice');A.ok(w0.w.document.getElementById('gpxPractice'));w0.tap('mode','race');A.match(w0.hero(),/Còn/)}
+  // the race file, loaded by hand before it was built in, gives way to the built-in one; everything else stays; another file stays too
+  {const mine={wave:'B',k:.9,kFrom:'hand',done:{'g.phone':1,'t.gpx':1},food:[{id:'f1',n:'Gel',c:25,na:50,q:4}],plan:{0:{f1:2}},obs:{race:[],practice:[]}},g=q=>({pts:q.pts,ele:q.ele.map(()=>1400),raw:q.raw});
+    let y=open(st-86400,JSON.stringify({...mine,gpx:g(R)}));A.match(y.text(),/đã có sẵn GPX của giải/);y.tap('tab','gear');A.match(y.hero(),/1\/17/);y.tap('tick','g.lamp');let q=JSON.parse(y.store());
+    A.equal(q.gpx,null);A.equal(q.wave,'B');A.equal(q.k,.9);A.deepEqual(q.food,mine.food);A.deepEqual(q.plan,mine.plan);A.ok(q.done['t.gpx']);
+    y=open(st-86400,JSON.stringify({...mine,gpx:g({...R,raw:R.raw+200})}));A.match(y.text(),/file GPX bạn đã nạp/)}
   // the map: two fingers zoom, one finger moves it only when zoomed, buttons, and pinches elsewhere are turned down
   {const y=open(st+3600,JSON.stringify({obs:{race:[{t:st+3000,s:5600,src:'gps'}],practice:[]}}));y.tap('tab','map');const D=y.w.document,box=()=>D.querySelector('.mapbox'),tick=()=>new Promise(r=>setTimeout(r,40)),
       dot=()=>{const c=[...D.querySelectorAll('.map circle')].pop();return[+c.getAttribute('cx'),+c.getAttribute('cy')]},

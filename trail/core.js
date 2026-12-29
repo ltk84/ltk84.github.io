@@ -69,10 +69,10 @@ function fromPoints(raw){
   var ok=hasEle>e.length*0.8;
   if(ok)for(i=0;i<e.length;i++)if(!isFinite(e[i]))e[i]=i?e[i-1]:0;
   var t0=raw[0][3],t1=raw[raw.length-1][3];
-  return {pts:pts,ele:ok?sample(pts,e,s):flat(s),hasEle:ok,total:s,seconds:t1>t0?(t1-t0)/1000:0};
+  return {pts:pts,ele:ok?sample(pts,e,s):flat(s),fine:ok?sample(pts,e,s,true):null,hasEle:ok,total:s,seconds:t1>t0?(t1-t0)/1000:0};
 }
 function flat(s){var a=[];for(var i=0;i<=Math.ceil(s/STEP);i++)a.push(0);return a;}
-function sample(pts,e,total){ // every 50 m, then a 3-point mean
+function sample(pts,e,total,fine){ // every 50 m, then a 3-point mean unless fine
   var out=[],j=0,n=Math.ceil(total/STEP),i,k;
   for(i=0;i<=n;i++){
     var s=Math.min(i*STEP,total);
@@ -80,7 +80,7 @@ function sample(pts,e,total){ // every 50 m, then a 3-point mean
     var w=pts[j+1][2]-pts[j][2];
     out.push(e[j]+(e[j+1]-e[j])*(w?clamp((s-pts[j][2])/w,0,1):0));
   }
-  return out.map(function(_,x){var a=0,c=0;for(k=-1;k<=1;k++)if(out[x+k]!==undefined){a+=out[x+k];c++;}return a/c;});
+  return fine?out:out.map(function(_,x){var a=0,c=0;for(k=-1;k<=1;k++)if(out[x+k]!==undefined){a+=out[x+k];c++;}return a/c;});
 }
 
 /* all places on the route near a point: best one per pass */
@@ -230,14 +230,37 @@ function fitGates(track,gates,total){
   }
   return out;
 }
+/* The mean above flattens short bumps, and with them a sixth of the climb the organisers count. Between two gates, put back as
+   much of the bumps as gives the climb in their table (gate.up, from the start); at the gates keep the height in the file. */
+function bumps(a,b,gates){
+  var out=a.slice(),i0=0,from=0;
+  gates.forEach(function(g){
+    var i1=Math.min(a.length-1,Math.round(g.s/STEP)),want=g.up-from,lo=0,hi=2.5,n,i;
+    function put(w){var c=0;for(i=i0;i<=i1;i++){out[i]=i===i0||i===i1?b[i]:a[i]+w*(b[i]-a[i]);if(i>i0)c+=Math.max(0,out[i]-out[i-1]);}return c;}
+    if(put(hi)>want){for(n=0;n<30;n++){var m=(lo+hi)/2;if(put(m)<want)lo=m;else hi=m;}put(lo);}
+    i0=i1;from=g.up;
+  });
+  return out;
+}
+/* fewer points for the same line, never more than tol metres away (Douglas-Peucker) */
+function slim(p,tol){
+  var keep=p.map(function(){return false;}),todo=[[0,p.length-1]],kx=RAD*R*Math.cos(p[0][0]*RAD),ky=RAD*R;keep[0]=keep[p.length-1]=true;
+  while(todo.length){
+    var q=todo.pop(),a=p[q[0]],b=p[q[1]],dx=(b[1]-a[1])*kx,dy=(b[0]-a[0])*ky,l=dx*dx+dy*dy,far=tol,at=0;
+    for(var i=q[0]+1;i<q[1];i++){var x=(p[i][1]-a[1])*kx,y=(p[i][0]-a[0])*ky,t=l?clamp((x*dx+y*dy)/l,0,1):0,d=Math.sqrt(Math.pow(x-t*dx,2)+Math.pow(y-t*dy,2));if(d>far){far=d;at=i;}}
+    if(at){keep[at]=true;todo.push([q[0],at],[at,q[1]]);}
+  }
+  return p.filter(function(_,i){return keep[i];});
+}
 /* rescale a track so that its gates sit at the official km */
 function toOfficial(track,found,gates,total){
   var xs=[0],ys=[0];found.forEach(function(s,i){xs.push(i===gates.length-1?track.total:s);ys.push(gates[i].s);});
   function map(s){for(var i=1;i<xs.length-1&&s>xs[i];i++);return ys[i-1]+(ys[i]-ys[i-1])*clamp((s-xs[i-1])/(xs[i]-xs[i-1]),0,1);}
   function back(y){for(var i=1;i<ys.length-1&&y>ys[i];i++);return xs[i-1]+(xs[i]-xs[i-1])*clamp((y-ys[i-1])/(ys[i]-ys[i-1]),0,1);}
-  var ele=[];for(var y=0;y<total+STEP;y+=STEP)ele.push(at(track.ele,back(Math.min(y,total))));
-  return {pts:track.pts.map(function(p){return [p[0],p[1],map(p[2])];}),ele:ele};
+  function every(a){var o=[];for(var y=0;y<total+STEP;y+=STEP)o.push(at(a,back(Math.min(y,total))));return o;}
+  var ele=every(track.ele);if(track.fine&&gates[0].up)ele=bumps(ele,every(track.fine),gates);
+  return {pts:slim(track.pts.map(function(p){return [p[0],p[1],map(p[2])];}),3),ele:ele};
 }
 return {A:A,STEP:STEP,minettiWalk:minettiWalk,speed:speed,dist:dist,build:build,at:at,ref:ref,gpx:gpx,fromPoints:fromPoints,nearby:nearby,locate:locate,reach:reach,pieces:pieces,terrain:terrain,
-  estimate:estimate,forecast:forecast,verdict:verdict,plan:plan,kind:kind,slope:slope,ahead:ahead,pace:pace,byKind:byKind,flatPace:flatPace,fitGates:fitGates,toOfficial:toOfficial};
+  estimate:estimate,forecast:forecast,verdict:verdict,plan:plan,kind:kind,slope:slope,ahead:ahead,pace:pace,byKind:byKind,flatPace:flatPace,fitGates:fitGates,toOfficial:toOfficial,slim:slim};
 });

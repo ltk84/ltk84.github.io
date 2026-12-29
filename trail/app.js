@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var T=window.Trail,RACE=window.TRAIL_RACE,DRAWN=window.TRAIL_ROUTE,INFO=window.TRAIL_INFO,ART=window.TRAIL_ART,LIVE='trail.v1',TRIAL='trail-thu.v1',KEY=/\/trail-thu\//.test(location.pathname)?TRIAL:LIVE;
+var T=window.Trail,RACE=window.TRAIL_RACE,BUILT=window.TRAIL_ROUTE,INFO=window.TRAIL_INFO,ART=window.TRAIL_ART,LIVE='trail.v1',TRIAL='trail-thu.v1',KEY=/\/trail-thu\//.test(location.pathname)?TRIAL:LIVE;
 var $view=document.getElementById('view'),$bar=document.getElementById('bar');
 var S=load(),V={page:'main',ask:null,msg:null,busy:false,demo:null,zoom:false,live:false,offline:'checking',mz:{k:1,x:0,y:0},open:{},seg:'bring',add:false},R=null,liveId=null,lock=null;
 
@@ -14,6 +14,7 @@ function load(){
   }
   for(var n in d)if(s[n]!==undefined)d[n]=s[n];
   if(!d.obs||!d.obs.race||!d.obs.practice)d.obs={race:[],practice:[]};
+  if(d.gpx&&Math.abs(d.gpx.raw-BUILT.raw)<1)d.gpx=null; // the file that is built in now, loaded by hand before that
   return d;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){V.msg={t:'Máy hết chỗ lưu nên trang không nhớ được sau khi đóng.'};}}
@@ -27,7 +28,7 @@ function route(){
     for(var i=1;i<=n;i++){var s=i===n?r.total:T.reach(r,0,all*i/n);r.gates.push({name:i===n?'Cuối route':'Mốc '+i,s:s,cut:p.start?p.start+p.target*T.ref(r,0,s)/all:0,off:p.target*T.ref(r,0,s)/all});}
     r.start=p.start;return r;
   }
-  var src=S.gpx||DRAWN,ele=src.ele,gates=RACE.gates.map(function(g){var o={};for(var n in g)o[n]=g[n];if(S.late&&g.alt)o.cut=g.alt;return o;});
+  var src=S.gpx||BUILT,ele=src.ele,gates=RACE.gates.map(function(g){var o={};for(var n in g)o[n]=g[n];if(S.late&&g.alt)o.cut=g.alt;return o;});
   var x=T.build(src.pts,ele,gates);x.start=RACE.waves[S.wave];return x;
 }
 function obs(){
@@ -149,7 +150,7 @@ function howTo(){
   return '<dl class="how"><dt>Lấy vị trí</dt><dd>Bấm một lần, bấm Cho phép khi iPhone hỏi. Sau đó mỗi lần mở lại, trang tự thử lấy vị trí mới.</dd><dt>Theo liên tục</dt><dd>Tự cập nhật khi màn hình còn mở. Khoá máy thì dừng. Tốn pin hơn.</dd><dt>Nhập tay</dt><dd>Khi GPS không lên: chọn trạm vừa qua, hoặc nhập số km trên đồng hồ.</dd></dl>';
 }
 function gpsHelp(){
-  return '<h2>Route và GPS</h2><p class="small">'+(S.gpx?'Đã nạp GPX của giải.':'Chưa nạp GPX của giải, đang dùng route vẽ lại từ bản đồ. Quét mã QR ở trang 58 sổ tay giải để tải file, rồi nạp ở đây.')+'</p>'+file('gpxRace',S.gpx?'Nạp file GPX khác':'Nạp GPX của giải')+btn('fix',V.busy?'Đang tìm GPS…':'Thử GPS','Xem trang có thấy bạn đang ở đâu không')+btn('mode','Chạy thử gần nhà','Dùng một route khác, có đủ màn hình như lúc thi','','practice')+
+  return '<h2>Route và GPS</h2><p class="small">'+(S.gpx?'Đang dùng file GPX bạn đã nạp.':'Trang đã có sẵn GPX của giải, bản ngày 10/12/2026. Giải ra bản mới thì nạp ở đây.')+'</p>'+file('gpxRace','Nạp file GPX khác')+btn('fix',V.busy?'Đang tìm GPS…':'Thử GPS','Xem trang có thấy bạn đang ở đâu không')+btn('mode','Chạy thử gần nhà','Dùng một route khác, có đủ màn hình như lúc thi','','practice')+
     '<details class="nt" id="how"'+(V.open.how?' open':'')+'><summary>Lúc chạy thì bấm gì</summary>'+howTo()+'</details>';
 }
 var LAND={up:['Đang lên dốc','lên'],down:['Đang xuống dốc','xuống'],flat:['Đang thoai thoải','']};
@@ -371,8 +372,8 @@ function setup(){
   h+='<h2 style="margin-top:8px">Đang dùng cho</h2>'+seg('mode',[['race','Giải 50K'],['practice','Chạy thử']],S.mode);
   if(S.mode==='race'){
     h+='<h2>Giờ xuất phát</h2>'+seg('wave',[['A','Wave 1, 05:00'],['B','Wave 2, 05:10']],S.wave)+'<p class="small" style="margin-top:8px">Số wave in trên BIB.</p>';
-    h+='<h2>Route của giải</h2><p class="small">'+(S.gpx?'Đang dùng file GPX đã nạp: '+km(S.gpx.raw)+' km. Km của các trạm đã chỉnh theo bảng của giải.':'Đang dùng route vẽ lại từ bản đồ trên trang của giải. Phần nhìn thấy được lệch khoảng 20 m, vài đoạn bị che có thể lệch nhiều hơn. Nạp GPX thật trước ngày chạy, mã QR ở trang 58 của sổ tay giải.')+'</p>'+file('gpxRace',S.gpx?'Nạp file GPX khác':'Nạp GPX của giải');
-    if(S.gpx)h+=btn('dropGpx','Bỏ file này, dùng lại bản vẽ');
+    h+='<h2>Route của giải</h2><p class="small">'+(S.gpx?'Đang dùng file GPX đã nạp: '+km(S.gpx.raw)+' km. Km của các trạm đã chỉnh theo bảng của giải.':'Đang dùng GPX của giải, bản ngày 10/12/2026: '+km(BUILT.raw)+' km. Km của các trạm đã chỉnh theo bảng của giải. Giải ra bản mới thì nạp ở đây.')+'</p>'+file('gpxRace','Nạp file GPX khác');
+    if(S.gpx)h+=btn('dropGpx','Bỏ file này, dùng lại bản có sẵn');
     h+='<h2>Cut-off ở Gan Reo và Elephant Hill</h2>'+seg('late',[['0','13:00 và 14:00'],['1','14:00 và 15:00']],S.late?'1':'0')+'<p class="small" style="margin-top:8px">Giải ghi hai nơi khác nhau: bảng giờ trên web (tải lên 15/12) ghi 13:00 và 14:00, sổ tay giải ghi 14:00 và 15:00. Trang tính theo giờ sớm hơn cho chắc. Khi ban tổ chức xác nhận thì đổi ở đây.</p>';
   }else{
     h+='<h2>Route chạy thử</h2>'+(S.practice?'<p class="small">'+esc(S.practice.name)+': '+km(S.practice.pts[S.practice.pts.length-1][2])+' km'+(S.practice.hasEle?'':', file không có độ cao nên coi như đường bằng')+'.</p>':'<p class="small">Một file GPX xuất từ Garmin Connect hoặc Strava, của route hay chạy.</p>')+file('gpxPractice',S.practice?'Nạp route khác':'Nạp GPX chạy thử');
@@ -382,7 +383,7 @@ function setup(){
       if(S.obs.practice.length)h+=btn('learn','Lấy tốc độ buổi này cho ngày chạy');
     }
   }
-  var rr=T.build((S.gpx||DRAWN).pts,(S.gpx||DRAWN).ele,[]),fin=S.k*T.ref(rr,0,rr.total);
+  var rr=T.build((S.gpx||BUILT).pts,(S.gpx||BUILT).ele,[]),fin=S.k*T.ref(rr,0,rr.total);
   h+='<h2>Sức của bạn</h2><div class="step"><button type="button" data-a="k" data-v="-1" aria-label="Nhanh hơn 15 phút">−</button><div><small>Về đích sau</small>'+dur(fin)+'</div><button type="button" data-a="k" data-v="1" aria-label="Chậm hơn 15 phút">+</button></div><p class="small" style="margin-top:8px">'+({default:'Đây là mức tạm, vì chưa có buổi chạy nào.',file:'Tính từ buổi chạy cũ đã nạp.',practice:'Tính từ buổi chạy thử.',hand:'Bạn tự đặt.'})[S.kFrom]+' Vào giải, trang tự chỉnh theo thời gian thật.</p>'+file('gpxOld','Tính từ một buổi chạy cũ','GPX có giờ, càng dốc và càng dài càng tốt');
   h+='<h2>Xem trước như đang chạy</h2><p class="small">Vị trí giả, không ghi vào buổi chạy thật.</p>';
   DEMOS.forEach(function(d,i){h+=btn('demo',d.name,d.sub,'',i);});
@@ -503,7 +504,7 @@ var ACT={
   go:function(){V.msg=null;S.practice.start=Date.now()/1000;S.obs.practice=[];save();draw();},
   restart:function(){S.practice.start=0;S.obs.practice=[];save();draw();},
   learn:function(){R=route();var e=T.estimate(R,obs(),prior());S.k=e.k;S.sd=Math.max(.12,e.sd);S.kw=1.5;S.kFrom='practice';save();V.msg={t:'Đã lấy tốc độ của buổi thử.'};draw();window.scrollTo(0,0);},
-  k:function(v){var s=(S.gpx||DRAWN),r=T.build(s.pts,s.ele,[]),h=T.ref(r,0,r.total),f=Math.round(S.k*h/900+(+v))*900;S.k=Math.max(8*3600,Math.min(24*3600,f))/h;S.kFrom='hand';S.sd=.2;S.kw=1;save();draw();},
+  k:function(v){var s=(S.gpx||BUILT),r=T.build(s.pts,s.ele,[]),h=T.ref(r,0,r.total),f=Math.round(S.k*h/900+(+v))*900;S.k=Math.max(8*3600,Math.min(24*3600,f))/h;S.kFrom='hand';S.sd=.2;S.kw=1;save();draw();},
   demo:function(i){live(false);var d=DEMOS[+i],m={};for(var n in d)m[n]=d[n];V.demo=m;m.start=RACE.waves[S.wave];m.r=route();R=m.r;m.max=Math.min(1120,Math.ceil((m.k*T.ref(R,0,R.total)+(m.stop||0))/300)*5);demoSet(Math.round((m.k*T.ref(R,0,m.stop?25000:21000)+(m.stop||0))/300)*5);V.msg=null;V.ask=null;go('main');},
   demoOff:function(){V.demo=null;V.page='setup';go('setup');},
   live:function(){live(!V.live);V.msg=V.live?{t:'Đang theo liên tục. Trang tự cập nhật khi màn hình còn mở, khoá máy thì dừng.'}:null;stay();},
