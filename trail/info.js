@@ -28,7 +28,7 @@ var TRAIL_INFO=(function(){
   extra:[['blister','Miếng dán phồng chân',''],['chafe','Kem chống cọ xát',''],['tape','Băng dán cơ','']],
   todo:[
     {title:'Trước khi lên Đà Lạt',items:[
-      ['gpx','Nạp GPX của giải vào đồng hồ và vào trang này','Mã QR ở trang 58 của sổ tay giải.'],
+      ['gpx','Nạp GPX của giải vào đồng hồ','Mã QR ở trang 58 của sổ tay giải. Trang này đã có sẵn bản ngày 10/12.'],
       ['try','Chạy thử một buổi dài với đủ balo','Mang đúng giày, tất, đèn và đồ ăn sẽ dùng hôm thi.'],
       ['eat','Thử hết gel, viên muối, nước điện giải','Món nào chưa thử thì đừng dùng hôm thi.'],
       ['live','Cài LiveTrail và nhận hồ sơ của mình','Giải khuyên dùng để nhận tin trong lúc chạy.'],
