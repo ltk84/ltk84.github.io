@@ -7,9 +7,10 @@
    no optional catch binding; in CSS no light-dark() and no flex gap. These files
    are served as is, nothing transpiles them.
 
-   The page shows the same thing as the "Trạng thái đội" Claude artifact, whose
-   SQL does the same sums: change one, change the other. This repo is public, so
-   no real figures and no bank names in here. */
+   The Time, Ledger and Vital cards show the same sums as the "Trạng thái đội"
+   Claude artifact: change one, change the other. The morning digest and the eye
+   button exist only here. This repo is public, so no real figures, no digest
+   text and no bank names in here. */
 "use strict";
 var TEAM = (function () {
   // Publishable keys: public by design. RLS is what protects the data.
@@ -123,7 +124,7 @@ var TEAM = (function () {
   };
   const sumTime = r => ({
     today: r[0].concat(r[1])
-      .map(t => ({ n: t.title, ar: t.area, c: t.completed, h: t.activity_id !== null, s: vnTime(t.time_block_start), e: vnTime(t.time_block_end) }))
+      .map(t => ({ i: t.id, n: t.title, ar: t.area, c: t.completed, h: t.activity_id !== null, s: vnTime(t.time_block_start), e: vnTime(t.time_block_end) }))
       .sort((a, b) => !a.e - !b.e || (a.s || "99").localeCompare(b.s || "99")),
     late: r[2].length + r[3].length,
     added: r[4].map(t => ({ h: vnTime(t.created_at), n: t.title })),
@@ -198,7 +199,72 @@ var TEAM = (function () {
     };
   };
 
+  /* ---------- Morning digest: table team_daily in Time's database, one row per
+     day, written by the 4:00 run with SQL (team/_db/). `content` is
+
+     { headline?: text,
+       pending: [{ title, channel, waits_on, urgency: "now"|"soon"|"later",
+                   note?, due?: "YYYY-MM-DD", link?, private?: true }],
+       night:   [{ who, items: [{ title, link?, private?: true }] }],
+       plan:    [{ who, title, start?: "HH:MM", end?: "HH:MM", area?, task_id?,
+                   main?: true, private?: true }],
+       unread?: [text] }
+
+     who and waits_on: "me" is the page's owner; a role is Thư, Nhật, Ngân, Khang
+     or Tân; waits_on may also name anyone else. night lists roles only.
+     [[…]] inside any text marks a sensitive part, private:true a whole item. The
+     eye button hides both, and amounts of money or kg even when nobody marked
+     them. task_id ties a plan line to Time, so it ticks off during the day.
+     unread names the channels or apps the run couldn't read. */
+  const ROLES = ["Thư", "Nhật", "Ngân", "Khang", "Tân"];
+  const LINK = /^https:\/\/(claude\.ai|ltk84\.github\.io|github\.com\/ltk84)\/[^\s]*$/;
+  const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s));
+  const isTime = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+
+  // Keeps what is usable and lists what isn't, so one bad line can't blank the page.
+  const checkDaily = c => {
+    const errors = [], o = c && typeof c === "object" ? c : {};
+    const list = (x, at) => { if (Array.isArray(x)) return x; errors.push(at + ": cần một danh sách"); return []; };
+    const pick = (rows, at, need, opt) => list(rows, at).map((x, i) => {
+      const y = {}, where = at + "[" + i + "]", bad = k => errors.push(where + "." + k);
+      let ok = !!x && typeof x === "object";
+      if (!ok) { errors.push(where); return null; }
+      Object.keys(need).forEach(k => { if (typeof x[k] === "string" && x[k].trim() && need[k](x[k])) y[k] = x[k].trim(); else { bad(k); ok = false; } });
+      Object.keys(opt).forEach(k => { if (x[k] === undefined || x[k] === null || x[k] === "") return; if (opt[k](x[k])) y[k] = x[k]; else bad(k); });
+      return ok ? y : null;
+    }).filter(x => x);
+    const any = () => true, text = x => typeof x === "string", flag = x => typeof x === "boolean";
+    const link = x => text(x) && LINK.test(x), role = x => ROLES.indexOf(x) >= 0;
+    const data = {
+      headline: text(o.headline) ? o.headline.trim() : "",
+      pending: pick(o.pending, "pending", { title: any, channel: any, waits_on: any, urgency: x => x === "now" || x === "soon" || x === "later" },
+        { note: text, due: isDay, link: link, private: flag }),
+      night: list(o.night, "night").map((n, i) => {
+        if (!n || !role(n.who)) { errors.push("night[" + i + "].who"); return null; }
+        return { who: n.who, items: pick(n.items, "night[" + i + "].items", { title: any }, { link: link, private: flag }) };
+      }).filter(x => x),
+      plan: pick(o.plan, "plan", { who: x => x === "me" || role(x), title: any },
+        { start: isTime, end: isTime, area: text, task_id: text, main: flag, private: flag }),
+      unread: o.unread === undefined || o.unread === null ? [] : list(o.unread, "unread").filter(text)
+    };
+    return { data: data, errors: errors };
+  };
+  const readDaily = async () => (await all("time", "team_daily?select=day,content,updated_at&order=day.desc&limit=14"))
+    .map(x => Object.assign({ day: x.day, at: x.updated_at }, checkDaily(x.content)));
+
+  /* Splits a text into [part, sensitive] pairs. Money and weights count as
+     sensitive unmarked; "50K", "3 km" and "400/400" don't. */
+  const SECRET = /\[\[([\s\S]+?)\]\]|(?:\$\s?\d[\d.,]*|\d[\d.,]*\s?(?:đồng|đ|₫|vnđ|vnd|VNĐ|VND|USD|tr|triệu|tỷ|nghìn|ngàn|k|kg)(?![0-9A-Za-zÀ-ỹ]))/g;
+  const secrets = s => {
+    const out = [], t = String(s === null || s === undefined ? "" : s);
+    let at = 0;
+    t.replace(SECRET, (m, inner, i) => { if (i > at) out.push([t.slice(at, i), false]); out.push([inner || m, true]); at = i + m.length; return m; });
+    if (at < t.length) out.push([t.slice(at), false]);
+    return out;
+  };
+
   return {
+    ROLES: ROLES, readDaily: readDaily, checkDaily: checkDaily, secrets: secrets, addDays: addDays,
     signedIn: signedIn, signIn: signIn, signOut: signOut,
     readTime: readTime, readLedger: readLedger,
     sumTime: sumTime, sumLedger: sumLedger, vnDay: vnDay, vnTime: vnTime
