@@ -1371,7 +1371,7 @@ window.addEventListener("pageshow", e => { if (e.persisted) renewIfStale(); });
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 
 /* ============ REST ============ */
-async function rest(path, { method = "GET", body, headers = {} } = {}, retried = false) {
+async function rest(path, { method = "GET", body, headers = {}, withTotal = false } = {}, retried = false) {
   await ensureFresh();
   let r;
   try {
@@ -1391,12 +1391,30 @@ async function rest(path, { method = "GET", body, headers = {} } = {}, retried =
   }
   if (r.status === 401 && !retried) {                 // token rejected: renew once, then retry
     await refreshSession();
-    return rest(path, { method, body, headers }, true);
+    return rest(path, { method, body, headers, withTotal }, true);
   }
   if (r.status === 204) return null;
   const data = await r.json().catch(() => null);
   if (!r.ok) throw Object.assign(new Error((data && (data.message || data.hint)) || `Request failed (${r.status})`), { status: r.status });
+  // Content-Range reads "0-999/1234": the part sent, and how many rows there are.
+  if (withTotal) return { rows: data, total: Number((r.headers.get("Content-Range") || "").split("/")[1]) || data.length };
   return data;
+}
+/* Every row of a list. The server sends at most 1,000 rows per answer and says
+   nothing about the rest, and a balance added up from part of the rows is
+   simply wrong. `path` must sort on something unique last, or rows that tie
+   could land on two pages, or on none. One page that fails fails the lot. */
+async function restAll(path) {
+  const page = (offset, limit) => rest(`${path}&limit=${limit}&offset=${offset}`, { headers: { Prefer: "count=exact" }, withTotal: true });
+  const { rows, total } = await page(0, 1000);
+  const size = rows.length;                           // the server's own cap, if that is lower
+  const more = [];
+  for (let at = size; size && at < total; at += size) more.push(page(at, size).then(p => p.rows, e => {
+    if (e.status === 416) return [];                  // rows deleted meanwhile: the list ends before this page
+    throw e;
+  }));
+  // A row added between two pages pushes the last one of a page onto the next.
+  return [...new Map(rows.concat(...await Promise.all(more)).map(x => [x.id, x])).values()];
 }
 
 /* ============ State ============ */
@@ -1404,14 +1422,14 @@ const S = { accounts: [], groups: [], cats: [], txs: [], holdings: [], invtx: []
 
 async function loadAll() {
   const [accounts, groups, cats, txs, holdings, invtx, payees, spaces] = await Promise.all([
-    rest("accounts?select=*&order=sort_order,created_at"),
-    rest("category_groups?select=*&order=is_income,sort_order"),
-    rest("categories?select=*&order=sort_order,name"),
-    rest("transactions?select=*&order=date.desc,created_at.desc&limit=2000"),
-    rest("holdings?select=*&order=created_at"),
-    rest("investment_transactions?select=*&order=date.desc,created_at.desc&limit=2000"),
-    rest("payees?select=id,name&order=name"),
-    rest("spaces?select=*&order=sort_order,created_at")
+    restAll("accounts?select=*&order=sort_order,created_at,id"),
+    restAll("category_groups?select=*&order=is_income,sort_order,id"),
+    restAll("categories?select=*&order=sort_order,name,id"),
+    restAll("transactions?select=*&order=date.desc,created_at.desc,id"),
+    restAll("holdings?select=*&order=created_at,id"),
+    restAll("investment_transactions?select=*&order=date.desc,created_at.desc,id"),
+    restAll("payees?select=id,name&order=name,id"),
+    restAll("spaces?select=*&order=sort_order,created_at,id")
   ]);
   Object.assign(S, { accounts, groups, cats, txs, holdings, invtx, payees, spaces });
   hydratePayees();
@@ -1471,7 +1489,7 @@ async function ensureSystemCats() {
 /* All of them, not a window: an envelope's balance is the whole chain
    of months behind it, so a 4-month slice can't tell you what's in it. One row
    per category per budgeted month — small enough to just hold. */
-async function loadBudgets() { S.budgets = await rest("budgets?select=*"); await autoFund(); }
+async function loadBudgets() { S.budgets = await restAll("budgets?select=*&order=month,id"); await autoFund(); }
 /* The auto-fund badge: a small coloured disc with the mode's glyph, + for
    Add and ↑ for Top up. The glyph alone tells them apart, so colour is a
    second cue, never the only one. */
@@ -3841,10 +3859,32 @@ async function saveTx(again) {
   if (phone && txOpen) { go(S.view); txComposer(); } else go(S.view);
 }
 
+/* The other half of a transfer. Both are written in one insert, so they share
+   their created_at to the microsecond; that is what tells two alike transfers
+   on one day apart. Nothing found means nothing certain: never guess a row. */
+function transferTwin(t) {
+  return S.txs.find(x => x.id !== t.id && x.created_at === t.created_at && x.date === t.date
+    && x.account_id === t.transfer_account_id && x.transfer_account_id === t.account_id && +x.amount === -t.amount) || null;
+}
 async function deleteTx(id) {
+  const t = S.txs.find(x => x.id === id);
+  if (t?.transfer_account_id) return deleteTransfer(t);
   if (!confirm("Delete this transaction?")) return;
   await rest(`transactions?id=eq.${id}`, { method: "DELETE" });
   txOpen = null; closeModal(); tfHide(); toast("Transaction deleted"); refresh();
+}
+/* Both halves go in one request, so one can't be left behind on its own. */
+async function deleteTransfer(t) {
+  const twin = transferTwin(t);
+  const here = accName(t.account_id), there = accName(t.transfer_account_id);
+  if (twin?.reconciled) return toast(`The other half, in ${there}, is reconciled — unlock it there first`, 4200);
+  const [from, to] = +t.amount < 0 ? [here, there] : [there, here];
+  const what = `${fmt(Math.abs(+t.amount), S.accounts.find(a => a.id === t.account_id)?.currency)}, ${from} → ${to}, ${fmtDay(t.date)}`;
+  if (!confirm(twin
+    ? `Delete this transfer?\n${what}\n\nIt will be removed from both accounts.`
+    : `Delete this half of a transfer?\n${what}\n\nIts other half, in ${there}, wasn’t found. Only the row in ${here} goes.`)) return;
+  await rest(`transactions?id=in.(${[t.id, twin?.id].filter(Boolean).join(",")})`, { method: "DELETE" });
+  txOpen = null; closeModal(); tfHide(); toast(twin ? "Transfer deleted from both accounts" : "Transaction deleted"); refresh();
 }
 
 /* ---- Desktop: the register row becomes the editor ---- */
