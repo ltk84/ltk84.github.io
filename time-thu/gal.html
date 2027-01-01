@@ -3,5 +3,5 @@
 <div id="g" aria-hidden="true"></div><script>
 // ?w=390&h=700&z=1&p=label;;url||label;;url
 const q=new URLSearchParams(location.search),w=+q.get('w')||390,h=+q.get('h')||700,z=+q.get('z')||1;
-for(const p of (q.get('p')||'').split('||')){const [l,u]=p.split(';;');const f=document.createElement('figure');f.innerHTML='<figcaption></figcaption><div class="f"><iframe tabindex="-1"></iframe></div>';f.firstChild.textContent=l;const d=f.lastChild,i=d.firstChild;d.style.cssText=`width:${w*z}px;height:${h*z}px`;i.style.cssText=`width:${w}px;height:${h}px;transform:scale(${z})`;if(new URL(u,location).origin===location.origin)i.src=u;g.append(f)}
+setTimeout(()=>{for(const p of (q.get('p')||'').split('||')){const [l,u]=p.split(';;');const f=document.createElement('figure');f.innerHTML='<figcaption></figcaption><div class="f"><iframe tabindex="-1"></iframe></div>';f.firstChild.textContent=l;const d=f.lastChild,i=d.firstChild;d.style.cssText=`width:${w*z}px;height:${h*z}px`;i.style.cssText=`width:${w}px;height:${h}px;transform:scale(${z})`;if(new URL(u,location).origin===location.origin)i.src=u;g.append(f)}},2500)
 </script>
