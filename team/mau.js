@@ -5,33 +5,34 @@
 var MAU = (function () {
   const digest = day => {
     const d = n => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
+    const kenh = "https://claude.ai/messages";
     return {
       headline: "Hai việc gấp đều cần quyết hôm nay, chiều trống để học.",
       // as many as a busy day really has, so the board is tried at its full size
       pending: [
-        { title: "Duyệt ảnh màn hình mới của app mẫu", channel: "development", waits_on: "me", urgency: "now", due: d(-1), link: "https://ltk84.github.io/team/?mau" },
-        { title: "Ngân hỏi: hôm nay còn khoản tiền mặt nào không?", channel: "finance", waits_on: "me", urgency: "now", due: day, kind: "question" },
-        { title: "Chọn màu cho bìa sổ mẫu", channel: "schedule", waits_on: "me", urgency: "now", due: day, note: "Còn hai màu, phí in 320.000đ." },
-        { title: "Mua hộp bút mới", channel: "chính", waits_on: "me", urgency: "now", due: d(1) },
-        { title: "Tưới mấy chậu cây ở ban công", channel: "schedule", waits_on: "me", urgency: "now", due: d(1) },
-        { title: "Đóng lại gáy sách", channel: "schedule", waits_on: "tiệm sách", urgency: "now", due: d(1), note: "Họ hẹn gọi lại khi xong." },
-        { title: "Ba khoản chi chưa rõ category", channel: "finance", waits_on: "me", urgency: "soon", due: d(2), note: "Tổng 145k, từ thứ Ba." },
-        { title: "Đọc bản nháp tài liệu mẫu", channel: "work", waits_on: "me", urgency: "soon", due: d(2) },
-        { title: "Câu trả lời về bảng mẫu", channel: "work", waits_on: "An", urgency: "soon", due: d(3) },
-        { title: "Thử công thức bánh mới", channel: "chính", waits_on: "me", urgency: "soon", due: d(4) },
-        { title: "Xếp lại ảnh mẫu theo năm", channel: "development", waits_on: "me", urgency: "soon" },
-        { title: "Chọn khung tranh cho phòng khách", channel: "chính", waits_on: "me", urgency: "soon" },
-        { title: "Ngân hỏi: tiền hoa tuần này ghi vào mục nào?", channel: "finance", waits_on: "me", urgency: "soon", due: d(4), kind: "question" },
-        { title: "Thư hỏi: bó hoa gửi vào buổi nào?", channel: "chính", waits_on: "me", urgency: "soon", due: d(7), kind: "question" },
-        { title: "Ngân hỏi: quỹ nhóm mẫu chia mấy người?", channel: "finance", waits_on: "me", urgency: "soon", kind: "question" },
-        { title: "Nhật hỏi: dời buổi vẽ sang Chủ nhật được không?", channel: "schedule", waits_on: "me", urgency: "soon", kind: "question" },
-        { title: "Đặt bàn cho tiệc mẫu", channel: "schedule", waits_on: "me", urgency: "later", due: d(20) },
-        { title: "Thay pin đồng hồ treo tường", channel: "finance", waits_on: "me", urgency: "later" },
-        { title: "Chọn cây cho góc bếp", channel: "chính", waits_on: "me", urgency: "later" },
-        { title: "Thư hỏi: có cần in thêm thiệp mời không?", channel: "chính", waits_on: "me", urgency: "later", due: d(8), kind: "question" },
-        { title: "Tân hỏi: app ghi chú đặt tên gì?", channel: "development", waits_on: "me", urgency: "later", kind: "question" },
-        { title: "Khang hỏi: có muốn đổi sang xà đơn không?", channel: "chính", waits_on: "me", urgency: "later", kind: "question" },
-        { title: "Giữ hay bỏ chồng tạp chí cũ?", channel: "chính", waits_on: "me", urgency: "later", kind: "question" }
+        { title: "Duyệt ảnh màn hình mới của app mẫu", channel: "development", waits_on: "me", with: "Tân", urgency: "now", due: d(-1), link: "https://ltk84.github.io/team/?mau", channel_link: kenh },
+        { title: "Trả lời Ngân: hôm nay còn khoản tiền mặt nào không?", channel: "finance", waits_on: "me", with: "Ngân", urgency: "now", due: day, kind: "question", channel_link: kenh },
+        { title: "Chọn màu cho bìa sổ mẫu", channel: "schedule", waits_on: "me", with: "Nhật", urgency: "now", due: day, note: "Còn hai màu, phí in 320.000đ.", channel_link: kenh },
+        { title: "Mua hộp bút mới", channel: "Everything", waits_on: "me", with: "Thư", urgency: "now", due: d(1), channel_link: kenh },
+        { title: "Tưới mấy chậu cây ở ban công", channel: "schedule", waits_on: "me", with: "Nhật", urgency: "now", due: d(1), channel_link: kenh },
+        { title: "Đóng lại gáy sách", channel: "schedule", waits_on: "tiệm sách", with: "Nhật", urgency: "now", due: d(1), note: "Họ hẹn gọi lại khi xong.", channel_link: kenh },
+        { title: "Ba khoản chi chưa rõ category", channel: "finance", waits_on: "me", with: "Ngân", urgency: "soon", due: d(2), note: "Tổng 145k, từ thứ Ba.", channel_link: kenh },
+        { title: "Đọc bản nháp tài liệu mẫu", channel: "work", waits_on: "me", with: "Nhật", urgency: "soon", channel_link: kenh },
+        { title: "Câu trả lời về bảng mẫu", channel: "work", waits_on: "An", with: "Nhật", urgency: "soon", due: d(3), channel_link: kenh },
+        { title: "Thử công thức bánh mới", channel: "Everything", waits_on: "me", with: "Thư", urgency: "soon", channel_link: kenh },
+        { title: "Xếp lại ảnh mẫu theo năm", channel: "development", waits_on: "me", with: "Tân", urgency: "soon", channel_link: kenh },
+        { title: "Chọn khung tranh cho phòng khách", channel: "Everything", waits_on: "me", with: "Thư", urgency: "soon", channel_link: kenh },
+        { title: "Trả lời Ngân: tiền hoa tuần này ghi vào mục nào?", channel: "finance", waits_on: "me", with: "Ngân", urgency: "soon", kind: "question", channel_link: kenh },
+        { title: "Trả lời Thư: bó hoa gửi vào buổi nào?", channel: "Everything", waits_on: "me", with: "Thư", urgency: "soon", kind: "question", channel_link: kenh },
+        { title: "Trả lời Ngân: quỹ nhóm mẫu chia mấy người?", channel: "finance", waits_on: "me", with: "Ngân", urgency: "soon", kind: "question", channel_link: kenh },
+        { title: "Trả lời Nhật: dời buổi vẽ sang Chủ nhật được không?", channel: "schedule", waits_on: "me", with: "Nhật", urgency: "soon", kind: "question", channel_link: kenh },
+        { title: "Đặt bàn cho tiệc mẫu", channel: "schedule", waits_on: "me", with: "Nhật", urgency: "later", channel_link: kenh },
+        { title: "Thay pin đồng hồ treo tường", channel: "finance", waits_on: "me", with: "Ngân", urgency: "later", channel_link: kenh },
+        { title: "Chọn cây cho góc bếp", channel: "Everything", waits_on: "me", with: "Thư", urgency: "later", channel_link: kenh },
+        { title: "Trả lời Thư: có cần in thêm thiệp mời không?", channel: "Everything", waits_on: "me", with: "Thư", urgency: "later", due: d(8), kind: "question", channel_link: kenh },
+        { title: "Trả lời Tân: app ghi chú đặt tên gì?", channel: "development", waits_on: "me", with: "Tân", urgency: "later", kind: "question", channel_link: kenh },
+        { title: "Trả lời Khang: có muốn đổi sang xà đơn không?", channel: "Everything", waits_on: "me", with: "Khang", urgency: "later", kind: "question", channel_link: kenh },
+        { title: "Giữ hay bỏ chồng tạp chí cũ?", channel: "Everything", waits_on: "me", urgency: "later", kind: "question", channel_link: kenh }
       ],
       night: [
         { who: "Tân", items: [{ title: "Sửa lỗi cuộn ngang ở app mẫu" }, { title: "Đưa bản thử lên để bạn xem", link: "https://ltk84.github.io/team/?mau" }] },

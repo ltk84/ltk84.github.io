@@ -202,7 +202,7 @@ var TEAM = (function () {
 
      { headline?: text,
        pending: [{ title, channel, waits_on, urgency: "now"|"soon"|"later",
-                   kind?: "question", asker?: role, note?, due?: "YYYY-MM-DD", link? }],
+                   kind?: "question", with?: role, channel_link?, note?, due?: "YYYY-MM-DD", link? }],
        night:   [{ who, items: [{ title, link? }] }],
        plan:    [{ who, title, start?: "HH:MM", end?: "HH:MM", area?, task_id?,
                    main?: true }],
@@ -236,7 +236,7 @@ var TEAM = (function () {
     const data = {
       headline: text(o.headline) ? o.headline.trim() : "",
       pending: pick(o.pending, "pending", { title: any, channel: any, waits_on: any, urgency: x => x === "now" || x === "soon" || x === "later" },
-        { kind: x => x === "question", asker: role, note: text, due: isDay, link: link }),
+        { kind: x => x === "question", with: role, channel_link: link, note: text, due: isDay, link: link }),
       night: list(o.night, "night").map((n, i) => {
         if (!n || !role(n.who)) { errors.push("night[" + i + "].who"); return null; }
         return { who: n.who, items: pick(n.items, "night[" + i + "].items", { title: any }, { link: link }) };
