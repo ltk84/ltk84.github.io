@@ -12,7 +12,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Team">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
-<!-- Same page as the "Trạng thái đội" artifact, for phones too old to open it.
+<!-- Grew out of the "Trạng thái đội" artifact, for phones too old to open it.
+     Opens with the morning digest (see "Morning digest" in data.js). Add ?mau to
+     the address to see it with made-up data, without signing in.
+     data.js?v=: raise it when data.js changes, so phones never mix two versions.
      Served as is: keep CSS and JS within what iOS 13 understands (notes in data.js). -->
 <style>
 :root{color-scheme:light dark;--bg:#eceffc;--card:#fff;--ink:#111a3d;--soft:#4a5378;--line:#d5daee;--tint:#e4e9fb;--cobalt:#1c3fc4;--bar:#1c3fc4;--hot:#ff6a3a;--hotink:#b93a0f}
@@ -33,6 +36,43 @@ button{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;border
 .need{display:flex;flex-wrap:wrap;margin:9px -5px 21px}
 .need span{background:var(--hot);color:#111a3d;font-weight:600;border-radius:18px;padding:9px 16px;margin:5px}.need .ok{background:#fff}
 .need .wait{background:#ffffff22;color:#fff}
+.warn{color:var(--hotink);font-weight:600}
+[hidden]{display:none!important}
+/* hidden values: the real text is not in the page at all while covered */
+.pv{display:inline-block;background:var(--tint);color:var(--soft);border-radius:8px;padding:0 .45em;letter-spacing:.08em;font-weight:600;line-height:1.35}
+.top .pv,.band .pv{background:#ffffff2e;color:#fff}
+.eye{position:fixed;right:16px;bottom:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;min-height:52px;border-radius:26px;background:#111a3d;color:#fff;border:2px solid #ffffff66;box-shadow:0 6px 20px #0006;padding:8px 20px 8px 16px}
+.eye svg{width:26px;height:26px;margin-right:9px;flex:none}
+.still .b i{animation:none}
+/* morning digest: numbers */
+.nav{display:flex;align-items:center;margin-top:4px}.nav button{width:44px;padding:0;flex:none;font-size:20px;line-height:1}.nav button:disabled{opacity:.35;cursor:default}
+.nav div{flex:1;text-align:center;padding:0 10px;line-height:1.3}.nav strong{display:block;font-size:17px}
+.nav .old{display:inline-block;background:var(--hot);color:#111a3d;font-weight:600;font-size:14px;border-radius:14px;padding:4px 12px;margin-top:6px}
+.say{font-size:19px;line-height:1.4;font-weight:500;margin:16px 0 0}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.nums a{display:block;background:#ffffff1a;border-radius:20px;padding:14px 12px 14px;text-decoration:none;color:#fff}
+.nums b{display:block;font-size:44px;line-height:1;font-weight:700}.nums span{display:block;font-size:14px;line-height:1.3;margin:6px 0 10px;color:#dfe5ff;min-height:2.6em}
+.mix{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#ffffff2e}.mix i{display:block;height:100%;border-right:2px solid var(--cobalt)}.mix i:last-child{border:0}
+.fs{display:flex;height:22px;margin-top:-5px}.fs svg{width:22px;height:22px;margin-right:2px;flex:0 1 22px}.fs .zz{opacity:.45}
+.u-now{background:var(--hot)}.u-soon{background:#ffc73a}.u-later{background:#9aa6d8}
+.a-Work{background:var(--bar)}.a-Personal{background:#ffc73a}.a-School{background:#3fc4b0}.a-x{background:#9aa6d8}.top .a-Work{background:#a9baff}
+/* pending */
+.fil{display:flex;flex-wrap:wrap;margin:8px -4px 6px}.fil button{color:var(--ink);border-color:var(--line);font-size:14px;padding:6px 14px;margin:4px}.fil button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}.fil u{text-decoration:none;color:var(--soft);margin-left:6px}.fil [aria-pressed=true] u{color:inherit}
+.gp{display:flex;align-items:center;margin:18px 0 2px;font-weight:700;font-size:16px}.gp i{width:16px;height:16px;border-radius:50%;margin-right:10px}.gp u{text-decoration:none;color:var(--soft);font-weight:600;margin-left:8px}
+.pd{padding:11px 0 12px 26px;border-bottom:1px solid var(--line)}.pd:last-child{border:0}.pd h4{margin:0;font-size:16px;line-height:1.35;font-weight:600;overflow-wrap:break-word}.pd p{margin:2px 0 0;line-height:1.4}
+.tg{display:flex;flex-wrap:wrap;margin:6px -3px -3px;font-size:13px;line-height:1.3}.tg span{background:var(--tint);border-radius:10px;padding:4px 9px;margin:3px}.tg .me{background:var(--ink);color:var(--card);font-weight:600}.tg .lt{background:var(--hot);color:#111a3d;font-weight:600}
+.more{color:var(--ink);border-color:var(--line);width:100%;margin-top:12px}
+/* last night */
+.nt{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;padding:8px 0;align-items:start}.nt svg{width:54px;height:54px;display:block}
+.bb{background:var(--tint);border-radius:18px;border-top-left-radius:5px;padding:10px 14px;font-size:15px;line-height:1.4}.bb strong{display:block;font-size:16px}.bb ul{margin:4px 0 0;padding:0 0 0 17px}.bb li{margin:3px 0;overflow-wrap:break-word}
+.bb summary{cursor:pointer;font-weight:600;min-height:44px;line-height:44px;margin-bottom:-8px}.nt.zz{align-items:center}.nt.zz .bb{background:none;padding:0;color:var(--soft)}.nt.zz svg{opacity:.6;width:38px;height:38px;margin:0 auto}.nt.zz strong{display:inline;color:var(--ink);font-size:15px}
+/* today */
+.rib{position:relative;margin:14px 0 4px}.rib .hr{position:absolute;top:0;bottom:20px;width:1px;background:var(--line)}.rib .hl{position:absolute;bottom:0;font-size:12px;line-height:16px;color:var(--soft);width:30px;margin-left:-15px;text-align:center}
+.rib .bl{position:absolute;height:26px;border-radius:7px;border:1.5px solid var(--card);min-width:7px}.rib .bl.past{opacity:.4}.rib svg{position:absolute;width:26px;height:26px;margin-left:-13px}.rib .nw{position:absolute;top:-4px;bottom:16px;width:3px;margin-left:-1px;border-radius:2px;background:var(--hot)}
+.key{display:flex;flex-wrap:wrap;font-size:13px;color:var(--soft);margin:6px 0 8px}.key span{margin-right:14px;display:flex;align-items:center}.key i{width:12px;height:12px;border-radius:4px;margin-right:6px}.key .ln{width:3px;border-radius:2px;background:var(--hot)}
+.pl{display:grid;grid-template-columns:48px 26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px;line-height:1.35}.pl time{font-variant-numeric:tabular-nums;color:var(--soft)}.pl svg{width:26px;height:26px;display:block}.pl i{width:14px;height:14px;border-radius:5px;margin-left:6px}.pl em{font-style:normal;font-size:13px;color:var(--soft)}.pl b{font-weight:600}.pl span{overflow-wrap:break-word}
+.pl.d span{color:var(--soft);text-decoration:line-through}.pl.past span{color:var(--soft)}.pl.now{background:var(--tint);border-radius:12px;margin:0 -10px;padding:9px 10px}
+.band{background:var(--cobalt);color:#fff;padding:30px 0 32px}.band h2{text-align:center;margin-bottom:16px}
 /* team tree */
 .tree{display:grid;justify-items:center}
 .p{display:grid;justify-items:center;text-align:center;text-decoration:none;color:#fff;gap:2px}
@@ -60,7 +100,7 @@ button{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;border
 .lg{display:grid;grid-template-columns:34px 48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;font-size:15px}.lg svg{width:34px;height:34px;display:block}.lg b{white-space:nowrap}
 .apps a{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);text-decoration:none;font-weight:600}.apps a span{font-weight:400;font-size:14px;color:var(--soft);margin-left:12px}
 /* workflow */
-.flow{background:var(--cobalt);color:#fff;padding:44px 0}.flow .s{color:#dfe5ff}
+.flow{background:var(--cobalt);color:#fff;padding:44px 0 96px}.flow .s{color:#dfe5ff}
 .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:22px 0 34px;padding:0;position:relative}
 .steps li{list-style:none;padding:0 14px 0 0;position:relative}
 .steps .k{width:58px;height:58px;border-radius:50%;background:#fff;display:grid;place-items:center;margin-bottom:10px;position:relative;z-index:1}.steps .k svg{width:40px;height:40px}
@@ -78,6 +118,7 @@ button{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;border
 .err .go{display:block;background:var(--cobalt);border-color:var(--cobalt);color:#fff;margin-top:16px;width:100%;max-width:420px}
 .bad{color:var(--hotink);font-weight:600;margin:12px 0 0}
 #out{margin-top:30px}
+@media(min-width:761px){.nums{gap:16px}.nums a{padding:20px 22px}.nums b{font-size:60px}.nums span{min-height:0;font-size:15px}.fs svg{margin-right:6px}.gps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 30px}}
 @media(max-width:760px){.grid,.two{grid-template-columns:minmax(0,1fr)}.kids{gap:4px}.p svg{width:62px;height:62px}.kids .p span{display:none}.kids .p b{font-size:13px;padding:4px 7px;border-radius:10px}
 .steps{grid-template-columns:minmax(0,1fr)}.steps li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;padding:0 0 20px}.steps li:not(:last-child)::before{left:28px;top:58px;bottom:0;right:auto;width:3px;height:auto}.steps li:not(:last-child)::after{display:none}.lg{grid-template-columns:30px 44px minmax(0,1fr) auto;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
@@ -85,11 +126,14 @@ button{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;border
 <div class="top"><div class="in">
 <div class="hd"><div><h1 id="hi">Hôm nay</h1><div class="s" id="fresh" role="status">Đang đọc số liệu…</div></div><button id="re">Đọc lại</button></div>
 <div class="need" id="need"><span class="wait">Đang xem hôm nay có gì cần bạn…</span></div>
-<div class="tree" id="tree"></div>
+<div id="sum"></div>
 </div></div>
-<main class="in"><div id="login"></div><div id="err"></div><div class="grid">
+<main class="in"><div id="login"></div><div id="err"></div><div class="grid" id="daily" hidden>
+<section class="c full" id="pend"></section><section class="c" id="night"></section><section class="c" id="plan"></section></div></main>
+<div class="band"><div class="in"><h2>Cả đội lúc này</h2><div class="tree" id="tree"></div></div></div>
+<div class="in"><div class="grid">
 <section class="c" id="nhat"></section><section class="c" id="ngan"></section><section class="c" id="khang"></section><section class="c" id="tan"></section>
-<section class="c full" id="thu"></section></div></main>
+<section class="c full" id="thu"></section></div></div>
 <div class="flow"><div class="in">
 <h2>Đội làm việc thế nào</h2><p class="s">Ví dụ với một khoản chi. Nhắn Thư để giao nhiều việc cùng lúc, hoặc nhắn thẳng từng người.</p>
 <ul class="steps" id="steps"></ul>
@@ -97,43 +141,92 @@ button{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;border
 <div><h2 style="font-size:22px">Ai làm gì, cần bạn “ok” khi nào</h2><div id="who"></div></div></div>
 <button id="out" hidden>Đăng xuất trang này</button>
 </div></div>
-<script src="data.js"></script>
+<button class="eye" id="eye" hidden></button>
+<script src="data.js?v=2"></script>
+<script>if(/[?&]mau\b/.test(location.search))document.write('<script src="mau.js?v=2"><\/script>')</script>
 <script>{
 const $=i=>document.getElementById(i),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),end=a=>a[a.length-1];
-const eyes=(y,c='#111a3d')=>`<g class="lid" fill="${c}"><circle cx="24" cy="${y}" r="2.8"/><circle cx="36" cy="${y}" r="2.8"/></g><path d="M25 ${y+7}q5 5 10 0" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;
-const F={Thư:()=>`<rect x="7" y="15" width="46" height="33" rx="6" fill="#ffd9cc"/><path d="M7 21l23 14 23-14v-1a6 6 0 0 0-6-5H13a6 6 0 0 0-6 5z" fill="#ff8f6b"/>${eyes(37)}`,Nhật:()=>`<g stroke="#ffc73a" stroke-width="5" stroke-linecap="round"><path d="M30 4v6M30 50v6M4 30h6M50 30h6M12 12l4 4M44 44l4 4M48 12l-4 4M16 44l-4 4"/></g><circle cx="30" cy="30" r="17" fill="#ffc73a"/>${eyes(27)}`,Ngân:()=>`<circle cx="32" cy="32" r="23" fill="#9aa6d8"/><circle cx="29" cy="29" r="23" fill="#e3e8ff"/><circle cx="29" cy="29" r="18" fill="none" stroke="#9aa6d8" stroke-width="2"/><g transform="translate(-1 0)">${eyes(27)}</g>`,Khang:()=>`<path d="M30 53C8 38 5 27 8 19 12 8 25 8 30 18 35 8 48 8 52 19c3 8 0 19-22 34z" fill="#ff8f9c"/><path d="M52 19c3 8 0 19-22 34 14-14 18-24 16-39 3 1 5 3 6 5z" fill="#e2606f"/>${eyes(25)}`,Tân:()=>`<path d="M25 5h10l2 7 6 3 7-3 5 9-6 5v7l6 5-5 9-7-3-6 3-2 7H25l-2-7-6-3-7 3-5-9 6-5v-7l-6-5 5-9 7 3 6-3z" transform="translate(3 3) scale(.9)" fill="#7fe0d0"/>${eyes(28)}`},face=n=>`<svg viewBox="0 0 60 60" aria-hidden="true">${F[n]()}</svg>`;
+let zz=false; // asleep: closed eyes, for a role with nothing done that night
+const eyes=(y,c='#111a3d')=>zz?`<path d="M20 ${y}q4 4 8 0M32 ${y}q4 4 8 0" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/><circle cx="30" cy="${y+8}" r="2" fill="${c}"/>`:`<g class="lid" fill="${c}"><circle cx="24" cy="${y}" r="2.8"/><circle cx="36" cy="${y}" r="2.8"/></g><path d="M25 ${y+7}q5 5 10 0" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;
+const F={Thư:()=>`<rect x="7" y="15" width="46" height="33" rx="6" fill="#ffd9cc"/><path d="M7 21l23 14 23-14v-1a6 6 0 0 0-6-5H13a6 6 0 0 0-6 5z" fill="#ff8f6b"/>${eyes(37)}`,Nhật:()=>`<g stroke="#ffc73a" stroke-width="5" stroke-linecap="round"><path d="M30 4v6M30 50v6M4 30h6M50 30h6M12 12l4 4M44 44l4 4M48 12l-4 4M16 44l-4 4"/></g><circle cx="30" cy="30" r="17" fill="#ffc73a"/>${eyes(27)}`,Ngân:()=>`<circle cx="32" cy="32" r="23" fill="#9aa6d8"/><circle cx="29" cy="29" r="23" fill="#e3e8ff"/><circle cx="29" cy="29" r="18" fill="none" stroke="#9aa6d8" stroke-width="2"/><g transform="translate(-1 0)">${eyes(27)}</g>`,Khang:()=>`<path d="M30 53C8 38 5 27 8 19 12 8 25 8 30 18 35 8 48 8 52 19c3 8 0 19-22 34z" fill="#ff8f9c"/><path d="M52 19c3 8 0 19-22 34 14-14 18-24 16-39 3 1 5 3 6 5z" fill="#e2606f"/>${eyes(25)}`,Tân:()=>`<path d="M25 5h10l2 7 6 3 7-3 5 9-6 5v7l6 5-5 9-7-3-6 3-2 7H25l-2-7-6-3-7 3-5-9 6-5v-7l-6-5 5-9 7 3 6-3z" transform="translate(3 3) scale(.9)" fill="#7fe0d0"/>${eyes(28)}`},face=(n,sleep,at)=>{zz=!!sleep;const s=`<svg viewBox="0 0 60 60" aria-hidden="true"${sleep?' class="zz"':''}${at?` style="${at}"`:''}>${F[n]()}</svg>`;zz=false;return s};
+/* Eye button. Covered values never reach the page: P covers a whole value, M only the
+   sensitive parts of a text. Covered until the owner says otherwise on this device. */
+let hide=true;try{hide=localStorage.getItem('team_show')!=='1'}catch(e){}
+const P=s=>hide?'<span class="pv" role="img" aria-label="đang che">•••</span>':E(s),M=(s,all)=>all?(hide?P('').replace('•••','mục riêng'):E(String(s).replace(/\[\[|\]\]/g,''))):TEAM.secrets(s).map(x=>x[1]?P(x[0]):E(x[0])).join('');
 const day=()=>TEAM.vnDay(Date.now()),hm=()=>TEAM.vnTime(new Date().toISOString());
 const vnd=n=>Math.round(+n).toLocaleString('vi-VN')+'đ',tr=n=>+n>=1e6?(n/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+' tr':Math.round(n/1e3).toLocaleString('vi-VN')+'k',dm=d=>+d.slice(8)+'/'+ +d.slice(5,7),gap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5),kg=n=>(+n).toLocaleString('vi-VN',{maximumFractionDigits:1});
 const ROLE={Nhật:['nhat','Việc và lịch'],Ngân:['ngan','Chi tiêu'],Khang:['khang','Sức khoẻ'],Tân:['tan','Kỹ sư']};
-const tree=st=>{$('tree').innerHTML=`<a class="p" href="#thu">${face('Thư')}<strong>Thư</strong><span>Thư ký, giao việc cho cả đội</span></a><svg class="wires" id="wires" aria-hidden="true"></svg><div class="kids">${Object.entries(ROLE).map(([n,r])=>`<a class="p" href="#${r[0]}">${face(n)}<strong>${n}</strong><span>${r[1]}</span><b>${E(st[n]||'…')}</b></a>`).join('')}</div>`;wire()};
+const tree=st=>{$('tree').innerHTML=`<a class="p" href="#thu">${face('Thư')}<strong>Thư</strong><span>Thư ký, giao việc cho cả đội</span></a><svg class="wires" id="wires" aria-hidden="true"></svg><div class="kids">${Object.entries(ROLE).map(([n,r])=>`<a class="p" href="#${r[0]}">${face(n)}<strong>${n}</strong><span>${r[1]}</span><b>${st[n]||'…'}</b></a>`).join('')}</div>`;wire()};
 const wire=()=>{const s=$('wires');if(!s)return;const w=s.clientWidth||s.getBoundingClientRect().width;s.innerHTML=[.125,.375,.625,.875].map((f,i)=>{const d=`M${w/2} 0C${w/2} 30 ${w*f} 12 ${w*f} 46`;return`<path d="${d}"/>`+(matchMedia('(prefers-reduced-motion:reduce)').matches?'':`<circle r="5"><animateMotion dur="3.2s" begin="-${i*.8}s" repeatCount="indefinite" path="${d}"/></circle>`)}).join('')};
 const head=(n,t,l,u)=>`<div class="ch">${face(n)}<h3>${n} · ${t}</h3>${u?`<a href="${u}">${l}</a>`:''}</div>`;
 const U={time:'https://ltk84.github.io/timetracker/',led:'https://ltk84.github.io/finance-manager/',vit:'https://ltk84.github.io/workout/',duet:'https://claude.ai/duet'};
 const skel=()=>{[['nhat','Nhật','Việc và lịch'],['ngan','Ngân','Chi tiêu'],['khang','Khang','Sức khoẻ'],['tan','Tân','Kỹ sư'],['thu','Thư','Nhật ký hôm nay']].forEach(([i,n,t])=>$(i).innerHTML=head(n,t)+'<div class="sk"></div>')};
-let A=null,B=null,busy=false,last=0;
+let A=null,B=null,C=null,busy=false,last=0;
 const chart=()=>{const s=$('w');if(!s||!A)return;const W=[...A.wt].reverse();if(!W.length)return;const w=s.clientWidth||s.getBoundingClientRect().width,z=end(W),x0=Date.parse(W[0].d),x1=Math.max(Date.parse(z.d),x0+1),v=W.map(p=>+p.w),lo=Math.min(...v),hi=Math.max(...v),X=p=>12+(Date.parse(p.d)-x0)/(x1-x0)*(w-76),Y=n=>104-(n-lo)/((hi-lo)||1)*76;
- s.innerHTML=`<path d="M${W.map(p=>X(p)+' '+Y(p.w)).join('L')}"/>`+W.map((p,i)=>`<circle class="${i==W.length-1?'l':''}" cx="${X(p)}" cy="${Y(p.w)}" r="${i==W.length-1?6:3.5}"/>`).join('')+`<text x="${X(z)+11}" y="${Y(z.w)+5}">${kg(z.w)}</text>`+(W.length>1?`<text x="6" y="${Y(W[0].w)-10}">${kg(W[0].w)}</text>`:'')};
+ s.innerHTML=`<path d="M${W.map(p=>X(p)+' '+Y(p.w)).join('L')}"/>`+W.map((p,i)=>`<circle class="${i==W.length-1?'l':''}" cx="${X(p)}" cy="${Y(p.w)}" r="${i==W.length-1?6:3.5}"/>`).join('')+`<text x="${X(z)+11}" y="${Y(z.w)+5}">${hide?'•••':kg(z.w)}</text>`+(W.length>1?`<text x="6" y="${Y(W[0].w)-10}">${hide?'•••':kg(W[0].w)}</text>`:'')};
 const paint=()=>{const t=day(),n=hm(),need=[],st={};
  if(A){const T=A.today,m=T.filter(x=>!x.h),h=T.filter(x=>x.h),done=m.filter(x=>x.c).length,cur=T.find(x=>!x.c&&x.s&&x.e&&x.s<=n&&(x.e>n||x.e<x.s)),nx=T.find(x=>!x.c&&x.s>n);
   st.Nhật=`${done}/${m.length} việc xong`;if(+A.late)need.push(`${A.late} việc trễ hạn`);
-  const row=x=>`<div class="t ${x.c?'d':''} ${x===cur?'now':''}"><time>${x.s&&x.e?E(x.s):'cả ngày'}</time><i></i><span>${E(x.n)}</span><em>${E(x.ar)}</em></div>`;
-  $('nhat').innerHTML=head('Nhật','Việc và lịch','Mở Time',U.time)+`<div class="big">${done} / ${m.length} việc</div><p class="s">${cur?'Đang tới giờ: '+E(cur.n):nx?'Tiếp theo lúc '+E(nx.s)+': '+E(nx.n):'Không còn việc có giờ hôm nay'}</p>${m.map(row).join('')||'<p>Hôm nay chưa có việc nào.</p>'}${h.length?`<div class="sub">Thói quen, ${h.filter(x=>x.c).length}/${h.length} xong</div>${h.map(row).join('')}`:''}<div class="sub">Ôn thi AWS</div><div class="b"><div><span>Đã học</span><span>${A.aws}/400 câu</span></div><u><i style="width:${A.aws/4}%"></i></u></div>`;
+  const row=x=>`<div class="t ${x.c?'d':''} ${x===cur?'now':''}"><time>${x.s&&x.e?E(x.s):'cả ngày'}</time><i></i><span>${M(x.n)}</span><em>${E(x.ar)}</em></div>`;
+  $('nhat').innerHTML=head('Nhật','Việc và lịch','Mở Time',U.time)+`<div class="big">${done} / ${m.length} việc</div><p class="s">${cur?'Đang tới giờ: '+M(cur.n):nx?'Tiếp theo lúc '+E(nx.s)+': '+M(nx.n):'Không còn việc có giờ hôm nay'}</p>${m.map(row).join('')||'<p>Hôm nay chưa có việc nào.</p>'}${h.length?`<div class="sub">Thói quen, ${h.filter(x=>x.c).length}/${h.length} xong</div>${h.map(row).join('')}`:''}<div class="sub">Ôn thi AWS</div><div class="b"><div><span>Đã học</span><span>${A.aws}/400 câu</span></div><u><i style="width:${A.aws/4}%"></i></u></div>`;
   const W=A.wt,l=W[0],old=end(W.filter(x=>gap(x.d,t)<=14)),df=l&&old?l.w-old.w:0,wk=A.se.filter(x=>gap(x.d,t)<7).length,on=new Set(A.se.map(x=>x.d));
-  if(!l||l.d!==t)need.push('Chưa có cân nặng hôm nay');st.Khang=l?`${kg(l.w)} kg`:'Chưa có số';
-  $('khang').innerHTML=head('Khang','Sức khoẻ','Mở Vital',U.vit)+(l?`<div class="big">${kg(l.w)} kg</div><p class="s">${dm(l.d)}${old&&old!==l?`, ${df>0?'tăng':df<0?'giảm':'không đổi'} ${df?kg(Math.abs(df))+' kg':''} so với ${dm(old.d)}`:''}</p><svg class="w" id="w" role="img" aria-label="Cân nặng theo ngày"></svg>`:'<p>Chưa có số cân.</p>')+`<div class="sub">${wk} buổi tập trong 7 ngày qua</div><div class="cal">${[...Array(14)].map((_,i)=>{const d=new Date(Date.parse(t)-(13-i)*864e5).toISOString().slice(0,10);return`<span class="${on.has(d)?'y':''}" title="${dm(d)}">${+d.slice(8)}</span>`}).join('')}</div>`;chart()}
+  if(!l||l.d!==t)need.push('Chưa có cân nặng hôm nay');st.Khang=l?P(kg(l.w)+' kg'):'Chưa có số';
+  $('khang').innerHTML=head('Khang','Sức khoẻ','Mở Vital',U.vit)+(l?`<div class="big">${P(kg(l.w)+' kg')}</div><p class="s">${dm(l.d)}${old&&old!==l?`, ${df>0?'tăng':df<0?'giảm':'không đổi'} ${df?P(kg(Math.abs(df))+' kg'):''} so với ${dm(old.d)}`:''}</p><svg class="w" id="w" role="img" aria-label="Cân nặng theo ngày"></svg>`:'<p>Chưa có số cân.</p>')+`<div class="sub">${wk} buổi tập trong 7 ngày qua</div><div class="cal">${[...Array(14)].map((_,i)=>{const d=new Date(Date.parse(t)-(13-i)*864e5).toISOString().slice(0,10);return`<span class="${on.has(d)?'y':''}" title="${dm(d)}">${+d.slice(8)}</span>`}).join('')}</div>`;chart()}
  if(B){const g=B.last?gap(B.last,t):0,mx=Math.max(1,...B.days.map(x=>+x.s)),zero=B.days.filter(x=>!+x.s).length,me=B.sp.find(x=>x.n=='Personal');
   st.Ngân=B.log.length?`Ghi ${B.log.length} dòng hôm nay`:g?`Sổ tới ${dm(B.last)}`:'Sổ đủ hôm nay';if(g>1)need.push(`Sổ chi tiêu dừng ở ${dm(B.last)}`);else if(zero>2)need.push(`${zero} ngày gần đây trống trong sổ chi tiêu`);if(+B.over)need.push(`${B.over} khoản vượt ngân sách`);
-  $('ngan').innerHTML=head('Ngân','Chi tiêu','Mở Ledger',U.led)+`<div class="big">${vnd(me?me.s:0)}</div><p class="s">chi trong tháng, Space Personal${B.sp.filter(x=>x.n!='Personal'&&+x.s).map(x=>`. ${E(x.n)}: ${vnd(x.s)}`).join('')}</p>
-  <div class="sub">14 ngày qua</div><div class="cols">${B.days.map(x=>`<div class="${+x.s?'':'z'}" style="height:${+x.s/mx*100}%" title="${dm(x.d)}: ${vnd(x.s)}"></div>`).join('')}</div><div class="ax"><span>${dm(B.days[0].d)}</span><span>cao nhất ${tr(mx)}</span><span>hôm nay</span></div>
-  <div class="sub">Chi nhiều nhất tháng này</div>${B.env.map(x=>{const o=+x.a>0&&+x.s>+x.a;return`<div class="b"><div><span>${E(x.n)}${x.sp!='Personal'?' ('+E(x.sp)+')':''}</span><span class="${o?'ov':''}">${tr(x.s)}${+x.a>0?' / '+tr(x.a):', chưa đặt ngân sách'}</span></div><u><i class="${o?'o':''}" style="width:${+x.a>0?Math.min(100,x.s/x.a*100):0}%"></i></u></div>`}).join('')}
-  <div class="sub">Đang nợ bạn, tổng ${tr(B.debt.filter(x=>x.o>0).reduce((s,x)=>s+ +x.o,0))}</div>${B.debt.filter(x=>x.o>0).slice(0,4).map(x=>`<div class="b"><div><span>${E(x.n)}</span><span>${vnd(x.o)}</span></div></div>`).join('')}${B.debt.length>4?`<p class="s">và ${B.debt.length-4} người nữa trong Ledger</p>`:''}`}
+  $('ngan').innerHTML=head('Ngân','Chi tiêu','Mở Ledger',U.led)+`<div class="big">${P(vnd(me?me.s:0))}</div><p class="s">chi trong tháng, Space Personal${B.sp.filter(x=>x.n!='Personal'&&+x.s).map(x=>`. ${E(x.n)}: ${P(vnd(x.s))}`).join('')}</p>
+  <div class="sub">14 ngày qua</div><div class="cols">${B.days.map(x=>`<div class="${+x.s?'':'z'}" style="height:${+x.s/mx*100}%" title="${dm(x.d)}${hide?'':': '+vnd(x.s)}"></div>`).join('')}</div><div class="ax"><span>${dm(B.days[0].d)}</span><span>cao nhất ${P(tr(mx))}</span><span>hôm nay</span></div>
+  <div class="sub">Chi nhiều nhất tháng này</div>${B.env.map(x=>{const o=+x.a>0&&+x.s>+x.a;return`<div class="b"><div><span>${E(x.n)}${x.sp!='Personal'?' ('+E(x.sp)+')':''}</span><span class="${o?'ov':''}">${P(tr(x.s)+(+x.a>0?' / '+tr(x.a):''))}${+x.a>0?'':', chưa đặt ngân sách'}</span></div><u><i class="${o?'o':''}" style="width:${+x.a>0?Math.min(100,x.s/x.a*100):0}%"></i></u></div>`}).join('')}
+  <div class="sub">Đang nợ bạn, tổng ${P(tr(B.debt.filter(x=>x.o>0).reduce((s,x)=>s+ +x.o,0)))}</div>${B.debt.filter(x=>x.o>0).slice(0,4).map(x=>`<div class="b"><div><span>${P(x.n)}</span><span>${P(vnd(x.o))}</span></div></div>`).join('')}${B.debt.length>4?`<p class="s">và ${B.debt.length-4} người nữa trong Ledger</p>`:''}`}
  const ap=[['Time',U.time,A&&A.upd&&'cập nhật '+dm(A.upd)],['Ledger',U.led,B&&B.last&&'sổ tới '+dm(B.last)],['Vital Tracker',U.vit,A&&A.wt[0]&&'số cân '+dm(A.wt[0].d)]];st.Tân='3 app';
  if(A||B)$('tan').innerHTML=head('Tân','Kỹ sư','Nhắn Tân',U.duet)+`<div class="big">3 app</div><p class="s">dữ liệu mới nhất của từng app</p><div class="apps">${ap.map(a=>`<a href="${a[1]}">${a[0]}<span>${a[2]||'chưa đọc được'}</span></a>`).join('')}</div><div class="sub">Muốn thêm hay sửa gì?</div><p>Nhắn Tân trong Duet. Đề xuất và tiến độ code nằm ở đó, trang này chưa đọc được.</p>`;
  if(A||B){const L=[...(B?B.log:[]).map(x=>['Ngân',x.h,x.n,vnd(x.a)]),...(A?A.added:[]).map(x=>['Nhật',x.h,'Thêm việc: '+x.n,''])].sort((a,b)=>a[1]<b[1]?1:-1);
- $('thu').innerHTML=head('Thư','Nhật ký hôm nay','Nhắn Thư',U.duet)+`<p class="s">Mọi dòng mới vào Ledger và Time hôm nay, do bạn nhập hay trợ lý ghi. Khoản bị sửa hoặc xoá không hiện ở đây.</p>`+(L.map(x=>`<div class="lg">${face(x[0])}<span class="s">${E(x[1])}</span><span>${E(x[2])}</span><b>${E(x[3])}</b></div>`).join('')||'<p>Chưa có gì mới hôm nay.</p>');
+ $('thu').innerHTML=head('Thư','Nhật ký hôm nay','Nhắn Thư',U.duet)+`<p class="s">Mọi dòng mới vào Ledger và Time hôm nay, do bạn nhập hay trợ lý ghi. Khoản bị sửa hoặc xoá không hiện ở đây.</p>`+(L.map(x=>`<div class="lg">${face(x[0])}<span class="s">${E(x[1])}</span><span>${M(x[2])}</span><b>${x[3]&&P(x[3])}</b></div>`).join('')||'<p>Chưa có gì mới hôm nay.</p>');
+ const hot=C&&C[0]&&C[0].day===t?C[0].data.pending.filter(x=>x.urgency=='now'&&x.waits_on=='me').length:0;if(hot)need.unshift(`${hot} việc gấp chờ bạn`);
  $('need').innerHTML=need.map(x=>`<span>${E(x)}</span>`).join('')||(A&&B?'<span class="ok">Không có gì cần bạn lúc này</span>':'')}
- tree(st);flow()};
-const EV=[['07:56','Morning brief','Việc chính hôm nay, buổi tập'],['13:26','Heartbeat','Chỉ nhắn khi có việc gấp'],['19:26','Heartbeat','Việc nào chưa xong, dời hay bỏ'],['21:00','Ngân hỏi chi tiêu','Đọc mail ngân hàng, gợi ý khoản chưa ghi, chờ bạn “ok”']];
+ tree(st);flow();digest()};
+/* ---------- morning digest ---------- */
+let ix=0,chan='',more=false;
+const UR=[['now','Gấp'],['soon','Trong tuần'],['later','Chưa gấp']],AR=['Work','Personal','School'],ac=a=>'a-'+(AR.indexOf(a)<0?'x':a),mins=s=>+s.slice(0,2)*60+ +s.slice(3);
+const wd=d=>new Date(d+'T00:00:00Z').toLocaleDateString('vi-VN',{timeZone:'UTC',weekday:'long'}).replace(/^./,c=>c.toUpperCase())+' '+dm(d);
+const when=(d,t)=>{const n=gap(t,d);return n<0?`trễ ${-n} ngày`:n==0?'hạn hôm nay':n==1?'hạn ngày mai':'hạn '+dm(d)};
+const ttl=x=>{const s=M(x.title,x.private);return x.link?`<a href="${E(x.link)}" target="_blank" rel="noopener">${s}</a>`:s};
+// first free row for each [from,to], so blocks at the same hour sit under each other
+const rows=(L,f)=>{const ends=[];L.forEach(x=>{const s=f(x);let r=0;while(ends[r]>s[0])r++;ends[r]=s[1];x.row=r});return ends.length};
+const digest=()=>{const sum=$('sum');if(!C){sum.innerHTML='';$('daily').hidden=true;return}
+ const t=day(),n=hm(),fresh=C[0]&&C[0].day===t,D=C[ix];
+ if(!D){$('daily').hidden=true;sum.innerHTML='<p class="say">Chưa có bản tổng hợp nào. Bản đầu tiên sẽ hiện ở đây sau 4 giờ sáng.</p>';return}
+ const d=D.data,now=D.day===t,pen=d.pending,mine=pen.filter(x=>x.waits_on=='me'),acts=d.night.reduce((s,x)=>s+x.items.length,0),eve=now?'Tối qua':'Tối '+dm(TEAM.addDays(D.day,-1));
+ const did=w=>d.night.filter(x=>x.who==w).reduce((a,x)=>a.concat(x.items),[]);
+ // today's lines follow Time: done, moved to another hour, or gone from today
+ const plan=d.plan.map(x=>{const y={x,s:x.start||'',e:x.end||'',c:false,gone:false},l=now&&A&&x.task_id?A.today.find(z=>z.i===x.task_id):null;if(l){y.c=l.c;if(l.s&&l.e){y.s=l.s;y.e=l.e}}else if(now&&A&&x.task_id)y.gone=true;return y}).sort((a,b)=>!a.s-!b.s||(a.s<b.s?-1:a.s>b.s?1:0));
+ const my=plan.filter(y=>y.x.who=='me'),len=y=>y.s&&y.e?(mins(y.e)-mins(y.s)+1440)%1440:0;
+ const old=ix==0&&!fresh?(n<'04:30'&&gap(D.day,t)==1?'Bản mới lên lúc 4 giờ sáng':'Hôm nay chưa có bản mới'):'';
+ sum.innerHTML=`<div class="nav"><button id="bk" aria-label="Bản trước đó" ${ix<C.length-1?'':'disabled'}>‹</button><div><strong>Bản sáng ${wd(D.day)}</strong><span class="s">Thư tổng hợp lúc ${E(TEAM.vnTime(D.at))}${TEAM.vnDay(D.at)!==D.day?' ngày '+dm(TEAM.vnDay(D.at)):''}</span>${old?`<br><span class="old">${old}</span>`:''}</div><button id="fw" aria-label="Bản sau đó" ${ix?'':'disabled'}>›</button></div>
+ ${d.headline?`<p class="say">${M(d.headline)}</p>`:''}
+ <div class="nums"><a href="#pend"><b>${pen.length}</b><span>${pen.length?`đang chờ, ${mine.length} chờ bạn`:'không có gì đang chờ'}</span><div class="mix" aria-hidden="true">${UR.map(u=>{const k=pen.filter(x=>x.urgency==u[0]).length;return k?`<i class="u-${u[0]}" style="width:${k/pen.length*100}%"></i>`:''}).join('')}</div></a>
+ <a href="#night"><b>${acts}</b><span>việc xong ${eve.toLowerCase()}</span><div class="fs">${TEAM.ROLES.map(w=>face(w,!did(w).length)).join('')}</div></a>
+ <a href="#plan"><b>${my.length}</b><span>việc của bạn ${now?'hôm nay':dm(D.day)}</span><div class="mix" aria-hidden="true">${(T=>T?AR.concat('x').map(a=>{const k=my.filter(y=>ac(y.x.area)=='a-'+a).reduce((s,y)=>s+len(y),0);return k?`<i class="a-${a}" style="width:${k/T*100}%"></i>`:''}).join(''):'')(my.reduce((s,y)=>s+len(y),0))}</div></a></div>`;
+ $('bk').onclick=()=>{ix++;chan='';more=false;digest()};$('fw').onclick=()=>{ix--;chan='';more=false;digest()};
+ $('daily').hidden=false;
+ // pending
+ const cs=pen.reduce((m,x)=>{m[x.channel]=(m[x.channel]||0)+1;return m},{}),names=Object.keys(cs).sort((a,b)=>cs[b]-cs[a]||a.localeCompare(b)),LIM=6;
+ const sh=pen.filter(x=>!chan||x.channel===chan).sort((a,b)=>UR.findIndex(u=>u[0]==a.urgency)-UR.findIndex(u=>u[0]==b.urgency)||(b.waits_on=='me')-(a.waits_on=='me')||(a.due||'9').localeCompare(b.due||'9')),cut=more||sh.length<=LIM+1?sh:sh.slice(0,LIM);
+ $('pend').innerHTML=`<h2>Đang chờ</h2><p class="s">${pen.length?'Từ mọi kênh bạn đã bàn, việc gấp ở trên.':'Không còn gì bỏ ngỏ ở các kênh.'}${d.unread.length?` <span class="warn">Chưa đọc được: ${d.unread.map(E).join(', ')}.</span>`:''}</p>
+ ${names.length>1?`<div class="fil" role="group" aria-label="Lọc theo kênh"><button data-c="" aria-pressed="${!chan}">Tất cả<u>${pen.length}</u></button>${names.map(c=>`<button data-c="${E(c)}" aria-pressed="${chan===c}">${E(c)}<u>${cs[c]}</u></button>`).join('')}</div>`:''}
+ <div class="gps">${UR.map(u=>{const g=cut.filter(x=>x.urgency==u[0]),k=sh.filter(x=>x.urgency==u[0]).length;return g.length?`<div><div class="gp"><i class="u-${u[0]}"></i>${u[1]}<u>${k}</u></div>${g.map(x=>`<div class="pd"><h4>${ttl(x)}</h4>${x.note?`<p class="s">${M(x.note,x.private)}</p>`:''}<div class="tg"><span class="${x.waits_on=='me'?'me':''}">Chờ ${x.waits_on=='me'?'bạn':E(x.waits_on)}</span><span>${E(x.channel)}</span>${x.due?`<span class="${gap(D.day,x.due)<=0?'lt':''}">${when(x.due,D.day)}</span>`:''}</div></div>`).join('')}</div>`:''}).join('')}</div>${cut.length<sh.length?`<button class="more" id="all">Xem thêm ${sh.length-cut.length} việc</button>`:''}`;
+ $('pend').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{chan=b.getAttribute('data-c');more=false;digest()});if($('all'))$('all').onclick=()=>{more=true;digest()};
+ // last night
+ const li=x=>`<li>${ttl(x)}</li>`;
+ $('night').innerHTML=`<h2>${eve}, ai làm gì</h2>`+(acts?TEAM.ROLES.slice().sort((a,b)=>!did(a).length-!did(b).length).map(w=>{const L=did(w);return L.length?`<div class="nt">${face(w)}<div class="bb"><strong>${w} · ${L.length} việc</strong><ul>${L.slice(0,4).map(li).join('')}</ul>${L.length>4?`<details><summary>Thêm ${L.length-4} việc</summary><ul>${L.slice(4).map(li).join('')}</ul></details>`:''}</div></div>`:`<div class="nt zz">${face(w,true)}<div class="bb"><strong>${w}</strong> không có việc</div></div>`}).join(''):'<p>Cả đội không có việc nào.</p>');
+ // today: one bar for the whole day, then the list
+ const tm=plan.filter(y=>y.s&&!y.gone),lo=Math.min(6,...tm.map(y=>+y.s.slice(0,2)))*60,X=m=>(m-lo)/(1440-lo)*100,a=y=>mins(y.s),z=y=>Math.min(1440,a(y)+(len(y)||30));
+ const bl=tm.filter(y=>y.x.who=='me'),tv=tm.filter(y=>y.x.who!='me'),h1=rows(bl,y=>[a(y),z(y)])*29,w=Math.max(240,($('plan').clientWidth||326)-40),fw=28/w*(1440-lo),h2=rows(tv,y=>[a(y),a(y)+fw])*28,past=y=>now&&y.s&&(y.e&&y.e>y.s?y.e:y.s)<=n;
+ const hrs=[6,9,12,15,18,21,24].filter(h=>h*60>=lo),used=AR.concat('x').filter(k=>bl.some(y=>ac(y.x.area)=='a-'+k));
+ $('plan').innerHTML=`<h2>${now?'Hôm nay':wd(D.day)}</h2>`+(tm.length?`<div class="rib" aria-hidden="true" style="height:${h1+h2+28}px">${hrs.map(h=>`<div class="hr" style="left:${X(h*60)}%"></div><div class="hl" style="left:${X(h*60)}%${h==24?';margin-left:-24px;text-align:right;width:24px':X(h*60)<1?';margin-left:0;text-align:left':''}">${h}h</div>`).join('')}${bl.map(y=>`<div class="bl ${ac(y.x.area)}${y.c||past(y)?' past':''}" style="left:${X(a(y))}%;width:${X(z(y))-X(a(y))}%;top:${y.row*29}px"></div>`).join('')}${tv.map(y=>face(y.x.who,false,`left:${Math.min(96,Math.max(4,X(a(y))))}%;top:${h1+y.row*28}px`)).join('')}${now&&mins(n)>=lo?`<div class="nw" style="left:${X(mins(n))}%"></div>`:''}</div>
+ <div class="key">${used.map(k=>`<span><i class="a-${k}"></i>${k=='x'?'Khác':k}</span>`).join('')}${now?'<span><i class="ln"></i>bây giờ</span>':''}</div>`:'')
+ +(plan.map(y=>{const on=now&&!y.c&&!y.gone&&y.s&&y.s<=n&&(y.e>n||y.e&&y.e<y.s),r=y.x.who!='me';return`<div class="pl ${y.c||y.gone?'d':''} ${on?'now':!y.c&&past(y)?'past':''}"><time>${y.s?E(y.s):'<span aria-label="không có giờ">–</span>'}</time>${r?face(y.x.who):`<i class="${ac(y.x.area)}"></i>`}<span>${y.x.main?'<b>':''}${r?y.x.who+': ':''}${M(y.x.title,y.x.private)}${y.x.main?'</b>':''}</span><em>${y.c?'xong':y.gone?'đã dời':on?'đang tới giờ':y.x.main?'việc chính':''}</em></div>`}).join('')||'<p>Chưa có kế hoạch.</p>')};
+const EV=[['04:00','Thư tổng hợp','Việc đang chờ, việc tối qua, kế hoạch hôm nay lên đầu trang này'],['07:56','Morning brief','Việc chính hôm nay, buổi tập'],['13:26','Heartbeat','Chỉ nhắn khi có việc gấp'],['19:26','Heartbeat','Việc nào chưa xong, dời hay bỏ'],['21:00','Ngân hỏi chi tiêu','Đọc mail ngân hàng, gợi ý khoản chưa ghi, chờ bạn “ok”']];
 const flow=()=>{const n=hm(),nx=EV.findIndex(e=>e[0]>n);$('day').innerHTML=EV.map((e,i)=>`<div class="ev ${i==nx?'next':nx<0||i<nx?'past':''}"><time>${e[0]}</time><i></i><div><h3>${e[1]}${i==nx?', sắp tới':''}</h3><div class="s">${e[2]}</div></div></div>`).join('')+'<p class="s" style="margin-top:8px">Chủ nhật 20:00: họp tuần, xem lại và lên kế hoạch (dự kiến).</p>'};
 const ic=p=>`<svg viewBox="0 0 40 40" fill="none" stroke="#1c3fc4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 $('steps').innerHTML=[[ic('<path d="M7 9h26v17H18l-7 6v-6H7z"/>'),'Bạn nhắn','“Cà phê 45k, Momo”'],[face('Thư'),'Thư giao','Tách việc, chuyển đúng người'],[face('Ngân'),'Ngân đối chiếu','Tìm Payee, nợ, category. Thiếu thì hỏi'],[ic('<path d="M8 21l8 8L33 11"/>'),'Bạn “ok”','Chưa ok thì chưa ghi'],[ic('<path d="M7 33V20M16 33V8M25 33V15M34 33V24"/>'),'Vào sổ','Hiện trên trang này lần mở sau']].map((s,i)=>`<li style="--i:${i}"><div class="k">${s[0]}</div><div><h3>${s[1]}</h3><div class="s">${s[2]}</div></div></li>`).join('');
@@ -157,12 +250,15 @@ const ask=()=>{const m=missing(),k=m.join();$('out').hidden=m.length==2;if(k==as
 const load=async()=>{if(busy)return;ask();const have=Object.keys(APP).filter(k=>TEAM.signedIn(k));$('err').innerHTML='';
  if(!have.length){$('need').innerHTML='<span class="wait">Đăng nhập để xem hôm nay có gì cần bạn</span>';$('fresh').textContent='Chưa đăng nhập';return}
  busy=true;$('fresh').textContent='Đang đọc số liệu…';let bad=null;const d=day();
- await Promise.all(have.map(async k=>{try{if(k=='time')A=await TEAM.readTime(d);else B=await TEAM.readLedger(d);paint()}catch(e){if(e.code!='signed_out')bad=e}}));
+ const jobs=have.indexOf('time')<0?have:have.concat('daily'),G={time:async()=>{A=await TEAM.readTime(d)},ledger:async()=>{B=await TEAM.readLedger(d)},daily:async()=>{const c=await TEAM.readDaily();if(!C||!C[ix]||!c[ix]||C[ix].day!==c[ix].day){ix=0;chan='';more=false}C=c}};
+ await Promise.all(jobs.map(async k=>{try{await G[k]();$('eye').hidden=false;paint()}catch(e){if(e.code!='signed_out')bad=e}}));
  busy=false;last=Date.now();ask();
- if(bad){if(!A&&!B)$('need').innerHTML='';fail(bad.message||'Có lỗi khi đọc Supabase.')}
- $('fresh').textContent=bad||missing().length?(A||B?'Có phần chưa cập nhật':'Chưa có số liệu'):'Số liệu lúc '+hm()};
+ if(bad){if(!A&&!B&&!C)$('need').innerHTML='';fail(bad.message||'Có lỗi khi đọc Supabase.')}
+ $('fresh').textContent=bad||missing().length?(A||B||C?'Có phần chưa cập nhật':'Chưa có số liệu'):'Số liệu lúc '+hm()};
 $('out').onclick=async()=>{$('out').disabled=true;await Promise.all(Object.keys(APP).map(TEAM.signOut));location.reload()};
 $('hi').textContent=new Date().toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',weekday:'long',day:'numeric',month:'numeric'}).replace(/^./,c=>c.toUpperCase());
+const lid=()=>{$('eye').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${hide?'<path d="M4 20L20 4"/>':''}</svg>${hide?'Hiện số':'Che số'}`};lid();
+$('eye').onclick=()=>{hide=!hide;try{if(hide)localStorage.removeItem('team_show');else localStorage.setItem('team_show','1')}catch(e){}document.body.classList.add('still');lid();paint()};
 skel();tree({});flow();$('re').onclick=load;
 const fit=()=>{wire();chart()};if(window.ResizeObserver)new ResizeObserver(fit).observe(document.body);else addEventListener('resize',fit);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&last&&Date.now()-last>3e5)load()});
