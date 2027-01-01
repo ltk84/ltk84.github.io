@@ -6,16 +6,16 @@ const cover = s => TEAM.money(s).map(x => x[1] ? "•" : x[0]).join("");
 test("the sample digest is clean", () => {
   const r = TEAM.checkDaily(MAU.digest("2026-03-10"));
   assert.deepStrictEqual(r.errors, []);
-  assert.strictEqual(r.data.pending.length, 9);
+  assert.strictEqual(r.data.pending.length, 23);
 });
 
 test("a bad line is dropped and named, the rest stays", () => {
-  const r = TEAM.checkDaily({ pending: [{ title: "a", channel: "c", waits_on: "me", urgency: "soon", due: "10/3", link: "javascript:alert(1)" }, { title: "b" }, null],
+  const r = TEAM.checkDaily({ pending: [{ title: "a", channel: "c", waits_on: "me", urgency: "soon", due: "10/3", with: "Bob", channel_link: "https://evil.example/", link: "javascript:alert(1)" }, { title: "b" }, null],
     night: [{ who: "Bob", items: [] }, { who: "Tân", items: [{ title: " " }, { title: "x" }] }], plan: [{ who: "me", title: "y", start: "9:00" }] });
   assert.deepStrictEqual(r.data.pending, [{ title: "a", channel: "c", waits_on: "me", urgency: "soon" }]);
   assert.deepStrictEqual(r.data.night, [{ who: "Tân", items: [{ title: "x" }] }]);
   assert.deepStrictEqual(r.data.plan, [{ who: "me", title: "y" }]);
-  ["pending[0].due", "pending[0].link", "pending[1].channel", "pending[2]", "night[0].who", "night[1].items[0].title", "plan[0].start"].forEach(e => assert(r.errors.indexOf(e) >= 0, e));
+  ["pending[0].due", "pending[0].with", "pending[0].channel_link", "pending[0].link", "pending[1].channel", "pending[2]", "night[0].who", "night[1].items[0].title", "plan[0].start"].forEach(e => assert(r.errors.indexOf(e) >= 0, e));
   [null, "x", [], {}].forEach(c => assert.strictEqual(TEAM.checkDaily(c).data.pending.length, 0));
 });
 
