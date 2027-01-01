@@ -18,8 +18,8 @@
      data.js?v=: raise it when data.js changes, so phones never mix two versions.
      Served as is: keep CSS and JS within what iOS 13 understands (notes in data.js). -->
 <style>
-:root{color-scheme:light dark;--bg:#eceffc;--card:#fff;--ink:#111a3d;--soft:#4a5378;--line:#d5daee;--tint:#e4e9fb;--cobalt:#1c3fc4;--bar:#1c3fc4;--hot:#ff6a3a;--hotink:#b93a0f}
-@media(prefers-color-scheme:dark){:root{--bg:#0c1230;--card:#151d47;--ink:#eef1ff;--soft:#b3bbe0;--line:#2b3568;--tint:#222c60;--cobalt:#16309c;--bar:#8ea4ff;--hotink:#ff9a78}}
+:root{color-scheme:light dark;--bg:#eceffc;--card:#fff;--ink:#111a3d;--soft:#4a5378;--line:#d5daee;--tint:#e4e9fb;--cobalt:#1c3fc4;--bar:#1c3fc4;--hot:#ff6a3a;--hotink:#b93a0f;--warm:#ffe6dc}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1230;--card:#151d47;--ink:#eef1ff;--soft:#b3bbe0;--line:#2b3568;--tint:#222c60;--cobalt:#16309c;--bar:#8ea4ff;--hotink:#ff9a78;--warm:#47283a}}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,-apple-system,sans-serif;overflow-x:hidden}
@@ -56,11 +56,17 @@ button{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;border
 .fs{display:flex;height:22px;margin-top:-5px}.fs svg{width:22px;height:22px;margin-right:2px;flex:0 1 22px}.fs .zz{opacity:.45}
 .u-now{background:var(--hot)}.u-soon{background:#ffc73a}.u-later{background:#9aa6d8}
 .a-Work{background:var(--bar)}.a-Personal{background:#ffc73a}.a-School{background:#3fc4b0}.a-x{background:#9aa6d8}.top .a-Work{background:#a9baff}
-/* pending */
-.fil{display:flex;flex-wrap:wrap;margin:8px -4px 6px}.fil button{color:var(--ink);border-color:var(--line);font-size:14px;padding:6px 14px;margin:4px}.fil button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}.fil u{text-decoration:none;color:var(--soft);margin-left:6px}.fil [aria-pressed=true] u{color:inherit}
-.gp{display:flex;align-items:center;margin:18px 0 2px;font-weight:700;font-size:16px}.gp i{width:16px;height:16px;border-radius:50%;margin-right:10px}.gp u{text-decoration:none;color:var(--soft);font-weight:600;margin-left:8px}
-.pd{padding:11px 0 12px 26px;border-bottom:1px solid var(--line)}.pd:last-child{border:0}.pd h4{margin:0;font-size:16px;line-height:1.35;font-weight:600;overflow-wrap:break-word}.pd p{margin:2px 0 0;line-height:1.4}
-.tg{display:flex;flex-wrap:wrap;margin-top:3px;font-size:13.5px;line-height:1.5;color:var(--soft)}.tg span{margin-right:14px}.tg .me{color:var(--ink);font-weight:600}.tg .lt{color:var(--hotink);font-weight:600}.tg .q{color:var(--bar);font-weight:700}
+/* pending: a board where every item is one mark (calendar leaf: a task, speech
+   bubble: a question, dashed: waiting on someone else), then the chosen few in words */
+.ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}.ph h2{margin:0}
+.ph select{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:22px;min-height:44px;max-width:160px;padding:6px 10px}
+.kd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.kd button{color:var(--ink);border-color:var(--line);font-size:13px;font-weight:600;padding:7px 2px 6px;border-radius:16px;line-height:1.3}.kd b{font-size:19px;vertical-align:middle}.kd svg{width:27px;height:30px;vertical-align:middle;margin-right:7px}.kd [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.ln{background:var(--tint);border-radius:20px;padding:4px 8px 9px;margin-bottom:8px}.ln.urg{background:var(--warm)}
+.lh{display:block;width:100%;text-align:left;border:0;border-radius:12px;color:var(--ink);font-size:16px;font-weight:700;padding:4px 7px;line-height:36px}.lh i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:9px;vertical-align:-1px}.lh u{text-decoration:none;font-weight:600;color:var(--soft);margin-left:7px}.lh em{float:right;font-style:normal;font-size:14px;font-weight:600;color:var(--soft)}
+.mk{display:inline-block;width:44px;height:52px;min-height:0;padding:3px 1px;border:2px solid transparent;border-radius:14px;vertical-align:top;line-height:0}.mk svg{width:38px;height:42px;display:block}.mk.on{border-color:var(--ink)}.mk.off{opacity:.25}
+.fo{margin-top:14px}.fo h3{display:inline}.fo h3+.s{margin-left:8px}
+.pd{display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;padding:11px 0 12px;border-bottom:1px solid var(--line)}.pd:last-child{border:0}.pd>svg{width:38px;height:42px;display:block}.pd h4{margin:0;font-size:16px;line-height:1.35;font-weight:600;overflow-wrap:break-word}.pd p{margin:2px 0 0;line-height:1.4}
+.tg{display:flex;flex-wrap:wrap;margin-top:3px;font-size:13.5px;line-height:1.5;color:var(--soft)}.tg span{margin-right:14px}.tg .lt{color:var(--hotink);font-weight:600}.tg .q{color:var(--bar);font-weight:700}
 .more{color:var(--ink);border-color:var(--line);width:100%;margin-top:12px}
 /* last night */
 .nt{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;padding:8px 0;align-items:start}.nt svg{width:54px;height:54px;display:block}
@@ -119,7 +125,7 @@ button{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;border
 .err .go{display:block;background:var(--cobalt);border-color:var(--cobalt);color:#fff;margin-top:16px;width:100%;max-width:420px}
 .bad{color:var(--hotink);font-weight:600;margin:12px 0 0}
 #out{margin-top:30px}
-@media(min-width:761px){#ngan{grid-row:span 2}.nums{gap:16px}.nums a{padding:20px 22px}.nums b{font-size:60px}.nums span{min-height:0;font-size:15px}.fs svg{margin-right:6px}.gps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 30px}}
+@media(min-width:761px){#ngan{grid-row:span 2}.nums{gap:16px}.nums a{padding:20px 22px}.nums b{font-size:60px}.nums span{min-height:0;font-size:15px}.fs svg{margin-right:6px}.lns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.fl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 30px}.fl .pd:last-child{border-bottom:1px solid var(--line)}.fl .pd{align-content:start}}
 @media(max-width:760px){.grid,.two{grid-template-columns:minmax(0,1fr)}.kids{gap:4px}.p svg{width:62px;height:62px}
 .steps{grid-template-columns:minmax(0,1fr)}.steps li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;padding:0 0 20px}.steps li:not(:last-child)::before{left:28px;top:58px;bottom:0;right:auto;width:3px;height:auto}.steps li:not(:last-child)::after{display:none}.lg{grid-template-columns:30px 44px minmax(0,1fr) auto;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
@@ -142,8 +148,8 @@ button{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;border
 <button id="out" hidden>Đăng xuất trang này</button>
 </div></div>
 <button class="eye" id="eye" hidden></button>
-<script src="data.js?v=3"></script>
-<script>if(/[?&]mau\b/.test(location.search))document.write('<script src="mau.js?v=3"><\/script>')</script>
+<script src="data.js?v=4"></script>
+<script>if(/[?&]mau\b/.test(location.search))document.write('<script src="mau.js?v=4"><\/script>')</script>
 <script>{
 const $=i=>document.getElementById(i),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),end=a=>a[a.length-1];
 let zz=false; // asleep: closed eyes, for a role with nothing done that night
@@ -186,11 +192,19 @@ const paint=()=>{const t=day(),n=hm(),need=[],own=C&&C[ix]&&C[ix].day===t; // ow
  $('need').innerHTML=need.map(x=>`<span>${E(x)}</span>`).join('')||(A&&B?'<span class="ok">Không có gì cần bạn lúc này</span>':'')}
  flow();digest()};
 /* ---------- morning digest ---------- */
-let ix=0,chan='',more=false;
+let ix=0,more=false,sel={k:'top'}; // sel: which marks are spelled out below the board
 const UR=[['now','Gấp'],['soon','Trong tuần'],['later','Chưa gấp']],AR=['Work','Personal','School'],ac=a=>'a-'+(AR.indexOf(a)<0?'x':a),mins=s=>+s.slice(0,2)*60+ +s.slice(3);
 const wd=d=>new Date(d+'T00:00:00Z').toLocaleDateString('vi-VN',{timeZone:'UTC',weekday:'long'}).replace(/^./,c=>c.toUpperCase())+' '+dm(d);
 const when=(d,t)=>{const n=gap(t,d);return n<0?`trễ ${-n} ngày`:n==0?'hạn hôm nay':n==1?'hạn ngày mai':'hạn '+dm(d)};
 const ttl=x=>{const s=M(x.title);return x.link?`<a href="${E(x.link)}" target="_blank" rel="noopener">${s}</a>`:s};
+// Pending marks. Shape says what it is, the strip or the badge how urgent, the number the due day.
+const KN={task:'Việc',question:'Câu hỏi',wait:'Chờ bên khác'},kd=x=>x.waits_on!='me'?'wait':x.kind=='question'?'question':'task',UC={now:'var(--hot)',soon:'#ffc73a',later:'#9aa6d8'};
+const asker=x=>x.asker||(/^(?:Trả lời )?(Thư|Nhật|Ngân|Khang|Tân)(?: hỏi)?:/.exec(x.title)||[])[1];
+const mark=(x,t,bg='var(--card)')=>{const c=UC[x.urgency]||'var(--soft)',k=kd(x),n=x.due?gap(t,x.due):null,fill=v=>`style="fill:${v}"`,lb=n===null?'':n<0?'trễ':n==0?'nay':dm(x.due),tx=(y,z)=>lb?`<text x="20" y="${y}" text-anchor="middle" style="fill:${n<=0?'var(--hotink)':'var(--ink)'};font-size:${lb.length>4?z-2:z}px;font-weight:700">${lb}</text>`:'';
+ const a=asker(x),b=k=='question'?`<path d="M11 3h18a9 9 0 0 1 9 9v15a9 9 0 0 1-9 9H19l-8 7v-7a9 9 0 0 1-9-9V12a9 9 0 0 1 9-9z" ${fill(bg)}/>`+(a?`<svg x="7" y="7" width="25" height="25" viewBox="0 0 60 60">${F[a]()}</svg><circle cx="32" cy="8" r="7.5" ${fill(c)}/><text x="32" y="12" text-anchor="middle" style="fill:#111a3d;font-size:11.5px;font-weight:700">?</text>`:`<circle cx="20" cy="19.5" r="11" ${fill(c)}/><text x="20" y="25.5" text-anchor="middle" style="fill:#111a3d;font-size:17px;font-weight:700">?</text>`)
+ :k=='wait'?`<rect x="3" y="4" width="34" height="37" rx="9" stroke-dasharray="4 3" style="fill:none;stroke:var(--soft);stroke-width:2"/><path ${lb?'':'transform="translate(0 7.5)"'} d="M15 9h10M15 21h10M16.500 9c0 5.500 7 6.500 7 12M23.500 9c0 5.500-7 6.500-7 12" stroke-linecap="round" style="fill:none;stroke:var(--ink);stroke-width:2"/>`+tx(36,12.5)
+ :`<rect x="2" y="3" width="36" height="39" rx="9" ${fill(bg)}/><path d="M2 14v-2a9 9 0 0 1 9-9h18a9 9 0 0 1 9 9v2z" ${fill(c)}/>`+(tx(33,14.5)||`<path d="M16 28h8" stroke-linecap="round" style="fill:none;stroke:var(--soft);stroke-width:2.5"/>`);
+ return`<svg viewBox="0 0 40 45" aria-hidden="true">${b}</svg>`};
 // first free row for each [from,to], so blocks at the same hour sit under each other
 const rows=(L,f)=>{const ends=[];L.forEach(x=>{const s=f(x);let r=0;while(ends[r]>s[0])r++;ends[r]=s[1];x.row=r});return ends.length};
 const digest=()=>{const sum=$('sum');if(!C){sum.innerHTML='';$('daily').hidden=true;return}
@@ -211,15 +225,25 @@ const digest=()=>{const sum=$('sum');if(!C){sum.innerHTML='';$('daily').hidden=t
  <div class="nums"><a href="#pend"><b>${pen.length}</b><span>${pen.length?`đang chờ, ${mine.length} chờ bạn`:'không có gì đang chờ'}</span><div class="mix" aria-hidden="true">${UR.map(u=>{const k=pen.filter(x=>x.urgency==u[0]).length;return k?`<i class="u-${u[0]}" style="width:${k/pen.length*100}%"></i>`:''}).join('')}</div></a>
  <a href="#night"><b>${acts}</b><span>việc xong ${eve.toLowerCase()}</span><div class="fs">${TEAM.ROLES.map(w=>face(w,!did(w).length)).join('')}</div></a>
  <a href="#plan"><b>${my.length}</b><span>việc của bạn ${now?'hôm nay':dm(D.day)}</span><div class="mix" aria-hidden="true">${(T=>T?AR.concat('x').map(a=>{const k=my.filter(y=>ac(y.x.area)=='a-'+a).reduce((s,y)=>s+len(y),0);return k?`<i class="a-${a}" style="width:${k/T*100}%"></i>`:''}).join(''):'')(my.reduce((s,y)=>s+len(y),0))}</div></a></div>`;
- $('bk').onclick=()=>{ix++;chan='';more=false;paint()};$('fw').onclick=()=>{ix--;chan='';more=false;paint()};
+ $('bk').onclick=()=>{ix++;sel={k:'top'};more=false;paint()};$('fw').onclick=()=>{ix--;sel={k:'top'};more=false;paint()};
  $('daily').hidden=false;
  // pending
- const cs=pen.reduce((m,x)=>{m[x.channel]=(m[x.channel]||0)+1;return m},{}),names=Object.keys(cs).sort((a,b)=>cs[b]-cs[a]||a.localeCompare(b)),LIM=6;
- const qs=pen.filter(x=>x.kind=='question').length,sh=pen.filter(x=>!chan||(chan=='?'?x.kind=='question':x.channel===chan)).sort((a,b)=>UR.findIndex(u=>u[0]==a.urgency)-UR.findIndex(u=>u[0]==b.urgency)||(b.waits_on=='me')-(a.waits_on=='me')||(a.due||'9').localeCompare(b.due||'9')),cut=more||sh.length<=LIM+1?sh:sh.slice(0,LIM);
- $('pend').innerHTML=`<h2>Đang chờ</h2><p class="s">${pen.length?'Việc còn dở và câu hỏi chưa trả lời ở mọi kênh, gấp ở trên.':'Không còn gì bỏ ngỏ ở các kênh.'}${d.unread.length?` <span class="warn">Chưa đọc được: ${d.unread.map(E).join(', ')}.</span>`:''}</p>
- ${names.length>1||qs?`<div class="fil" role="group" aria-label="Lọc theo loại và kênh"><button data-c="" aria-pressed="${!chan}">Tất cả<u>${pen.length}</u></button>${qs?`<button data-c="?" aria-pressed="${chan=='?'}">Câu hỏi<u>${qs}</u></button>`:''}${names.map(c=>`<button data-c="${E(c)}" aria-pressed="${chan===c}">${E(c)}<u>${cs[c]}</u></button>`).join('')}</div>`:''}
- <div class="gps">${UR.map(u=>{const g=cut.filter(x=>x.urgency==u[0]),k=sh.filter(x=>x.urgency==u[0]).length;return g.length?`<div><div class="gp"><i class="u-${u[0]}"></i>${u[1]}<u>${k}</u></div>${g.map(x=>`<div class="pd"><h4>${ttl(x)}</h4>${x.note?`<p class="s">${M(x.note)}</p>`:''}<div class="tg">${x.kind=='question'?'<span class="q">Câu hỏi</span>':''}<span class="${x.waits_on=='me'?'me':''}">Chờ ${x.waits_on=='me'?'bạn':E(x.waits_on)}</span><span>${E(x.channel)}</span>${x.due?`<span class="${gap(D.day,x.due)<=0?'lt':''}">${when(x.due,D.day)}</span>`:''}</div></div>`).join('')}</div>`:''}).join('')}</div>${cut.length<sh.length?`<button class="more" id="all">Xem thêm ${sh.length-cut.length} việc</button>`:''}`;
- $('pend').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{chan=b.getAttribute('data-c');more=false;digest()});if($('all'))$('all').onclick=()=>{more=true;digest()};
+ const B3=3,LIM=6,P0=pen.slice().sort((a,b)=>UR.findIndex(u=>u[0]==a.urgency)-UR.findIndex(u=>u[0]==b.urgency)||(a.due||'9').localeCompare(b.due||'9')||(b.waits_on=='me')-(a.waits_on=='me')),cs=pen.reduce((m,x)=>{m[x.channel]=(m[x.channel]||0)+1;return m},{}),names=Object.keys(cs).sort((a,b)=>cs[b]-cs[a]||a.localeCompare(b));
+ // on the board tasks come first, then questions, then what waits on others; each by due day, undated last
+ const KO=['task','question','wait'],P1=P0.slice().sort((a,b)=>KO.indexOf(kd(a))-KO.indexOf(kd(b)));
+ const hit={top:x=>P0.indexOf(x)<B3,i:x=>pen[sel.v]===x,u:x=>x.urgency==sel.v,q:x=>kd(x)==sel.v,c:x=>x.channel===sel.v}[sel.k],fade=sel.k=='q'||sel.k=='c',on=P0.filter(hit),cut=more||on.length<=LIM+1?on:on.slice(0,LIM);
+ const key=(k,v)=>`data-k="${k}" data-v="${E(v)}"`,is=(k,v)=>sel.k==k&&String(sel.v)==String(v),say=s=>TEAM.money(s).map(x=>x[1]&&hide?'số tiền':x[0]).join('');
+ const row=x=>`<div class="pd">${mark(x,D.day,'var(--tint)')}<div><h4>${ttl(x)}</h4>${x.note?`<p class="s">${M(x.note)}</p>`:''}<div class="tg">${x.kind=='question'?'<span class="q">Câu hỏi</span>':''}${x.waits_on=='me'?'':`<span>Chờ ${E(x.waits_on)}</span>`}<span>${E(x.channel)}</span>${x.due?`<span class="${gap(D.day,x.due)<=0?'lt':''}">${when(x.due,D.day)}</span>`:''}</div></div></div>`;
+ const un=d.unread.length?`<p class="s warn">Chưa đọc được: ${d.unread.map(E).join(', ')}.</p>`:'';
+ $('pend').innerHTML=pen.length?`<div class="ph"><h2>Đang chờ</h2>${names.length>1?`<select id="ch" aria-label="Lọc theo kênh"><option value="">Mọi kênh</option>${names.map(c=>`<option value="${E(c)}"${is('c',c)?' selected':''}>${E(c)} (${cs[c]})</option>`).join('')}</select>`:''}</div>${un}
+ <div class="kd" role="group" aria-label="Lọc theo loại">${KO.map(k=>{const n=pen.filter(x=>kd(x)==k).length;return n?`<button ${key('q',k)} aria-pressed="${is('q',k)}">${mark({waits_on:k=='wait'?'':'me',kind:k,title:''},D.day,'var(--tint)')}<b>${n}</b><br>${KN[k]}</button>`:''}).join('')}</div>
+ <div class="lns">${UR.map(u=>{const g=P1.filter(x=>x.urgency==u[0]);return g.length?`<div class="ln ${u[0]=='now'?'urg':''}"><button class="lh" ${key('u',u[0])} aria-pressed="${is('u',u[0])}"><i class="u-${u[0]}"></i>${u[1]}<u>${g.length}</u><em>${is('u',u[0])?'Thu lại':'Xem hết'}</em></button><div>${g.map(x=>`<button class="mk ${hit(x)?'on':fade?'off':''}" ${key('i',pen.indexOf(x))} aria-pressed="${hit(x)}" aria-label="${E(KN[kd(x)]+': '+say(x.title)+(x.due?', '+when(x.due,D.day):''))}">${mark(x,D.day)}</button>`).join('')}</div></div>`:''}).join('')}</div>
+ <p class="s">Mỗi ô là một mục, chạm để đọc. Số trên ô là hạn, ô gạch ngang là chưa hẹn ngày.</p>
+ <div class="fo" id="fo" aria-live="polite">${sel.k=='i'?'':`<h3>${{top:'Nên xem trước',u:(UR.find(u=>u[0]==sel.v)||[])[1],q:KN[sel.v],c:E(sel.v)}[sel.k]}</h3><span class="s">${on.length} mục</span>`}<div class="fl">${cut.map(row).join('')}</div>${cut.length<on.length?`<button class="more" id="all">Xem thêm ${on.length-cut.length} mục</button>`:''}</div>`
+ :`<h2>Đang chờ</h2><p class="s">Không còn gì bỏ ngỏ ở các kênh.</p>${un}`;
+ // choosing the same thing again goes back to the first few
+ const pick=(k,v)=>{sel=is(k,v)||!v&&k=='c'?{k:'top'}:{k:k,v:v};more=false;digest();const b=[...$('pend').querySelectorAll('[data-k]')].find(b=>b.getAttribute('data-k')==k&&b.getAttribute('data-v')==v);if(b)b.focus({preventScroll:true});const f=$('fo');if(f.scrollIntoView&&f.getBoundingClientRect().top>innerHeight-150)f.scrollIntoView({block:'end',behavior:'smooth'})};
+ $('pend').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>pick(b.getAttribute('data-k'),b.getAttribute('data-v')));if($('ch'))$('ch').onchange=e=>pick('c',e.target.value);if($('all'))$('all').onclick=()=>{more=true;digest()};
  // last night
  const li=x=>`<li>${ttl(x)}</li>`;
  $('night').innerHTML=`<h2>${eve}, ai làm gì</h2>`+(acts?TEAM.ROLES.slice().sort((a,b)=>!did(a).length-!did(b).length).map(w=>{const L=did(w);return L.length?`<div class="nt">${face(w)}<div class="bb"><strong>${w} · ${L.length} việc</strong><ul>${L.slice(0,4).map(li).join('')}</ul>${L.length>4?`<details><summary>Thêm ${L.length-4} việc</summary><ul>${L.slice(4).map(li).join('')}</ul></details>`:''}</div></div>`:`<div class="nt zz">${face(w,true)}<div class="bb"><strong>${w}</strong> không có việc</div></div>`}).join(''):'<p>Cả đội không có việc nào.</p>');
@@ -255,7 +279,7 @@ const ask=()=>{const m=missing(),k=m.join();$('out').hidden=m.length==2;if(k==as
 const load=async()=>{if(busy)return;ask();const have=Object.keys(APP).filter(k=>TEAM.signedIn(k));$('err').innerHTML='';
  if(!have.length){$('need').innerHTML='<span class="wait">Đăng nhập để xem hôm nay có gì cần bạn</span>';$('fresh').textContent='Chưa đăng nhập';return}
  busy=true;$('fresh').textContent='Đang đọc số liệu…';let bad=null;const d=day();
- const jobs=have.indexOf('time')<0?have:have.concat('daily'),G={time:async()=>{A=await TEAM.readTime(d)},ledger:async()=>{B=await TEAM.readLedger(d)},daily:async()=>{let c;try{c=await TEAM.readDaily()}finally{Cd=true}if(!C||!C[ix]||!c[ix]||C[ix].day!==c[ix].day){ix=0;chan='';more=false}C=c}};
+ const jobs=have.indexOf('time')<0?have:have.concat('daily'),G={time:async()=>{A=await TEAM.readTime(d)},ledger:async()=>{B=await TEAM.readLedger(d)},daily:async()=>{let c;try{c=await TEAM.readDaily()}finally{Cd=true}if(!C||!C[ix]||!c[ix]||C[ix].day!==c[ix].day){ix=0;sel={k:'top'};more=false}C=c}};
  await Promise.all(jobs.map(async k=>{try{await G[k]();$('eye').hidden=false;paint()}catch(e){if(e.code!='signed_out')bad=e;if(k=='daily')paint()}}));
  busy=false;last=Date.now();ask();
  if(bad){if(!A&&!B&&!C)$('need').innerHTML='';fail(bad.message||'Có lỗi khi đọc Supabase.')}

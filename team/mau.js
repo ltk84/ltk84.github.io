@@ -7,16 +7,31 @@ var MAU = (function () {
     const d = n => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
     return {
       headline: "Hai việc gấp đều cần quyết hôm nay, chiều trống để học.",
+      // as many as a busy day really has, so the board is tried at its full size
       pending: [
-        { title: "Chọn khung giờ thi thử", channel: "schedule", waits_on: "me", urgency: "now", due: day, note: "Còn hai chỗ buổi sáng, phí 320.000đ." },
         { title: "Duyệt ảnh màn hình mới của app mẫu", channel: "development", waits_on: "me", urgency: "now", due: d(-1), link: "https://ltk84.github.io/team/?mau" },
+        { title: "Ngân hỏi: hôm nay còn khoản tiền mặt nào không?", channel: "finance", waits_on: "me", urgency: "now", due: day, kind: "question" },
+        { title: "Chọn màu cho bìa sổ mẫu", channel: "schedule", waits_on: "me", urgency: "now", due: day, note: "Còn hai màu, phí in 320.000đ." },
+        { title: "Mua hộp bút mới", channel: "chính", waits_on: "me", urgency: "now", due: d(1) },
+        { title: "Tưới mấy chậu cây ở ban công", channel: "schedule", waits_on: "me", urgency: "now", due: d(1) },
+        { title: "Đóng lại gáy sách", channel: "schedule", waits_on: "tiệm sách", urgency: "now", due: d(1), note: "Họ hẹn gọi lại khi xong." },
         { title: "Ba khoản chi chưa rõ category", channel: "finance", waits_on: "me", urgency: "soon", due: d(2), note: "Tổng 145k, từ thứ Ba." },
+        { title: "Đọc bản nháp tài liệu mẫu", channel: "work", waits_on: "me", urgency: "soon", due: d(2) },
         { title: "Câu trả lời về bảng mẫu", channel: "work", waits_on: "An", urgency: "soon", due: d(3) },
-        { title: "Báo giá sửa xe", channel: "chính", waits_on: "tiệm xe", urgency: "soon", note: "Họ hẹn gọi lại trong tuần." },
-        { title: "Ngân hỏi: tiền vé tháng này ghi vào mục nào?", channel: "finance", waits_on: "me", urgency: "soon", kind: "question" },
+        { title: "Thử công thức bánh mới", channel: "chính", waits_on: "me", urgency: "soon", due: d(4) },
+        { title: "Xếp lại ảnh mẫu theo năm", channel: "development", waits_on: "me", urgency: "soon" },
+        { title: "Chọn khung tranh cho phòng khách", channel: "chính", waits_on: "me", urgency: "soon" },
+        { title: "Ngân hỏi: tiền hoa tuần này ghi vào mục nào?", channel: "finance", waits_on: "me", urgency: "soon", due: d(4), kind: "question" },
+        { title: "Thư hỏi: bó hoa gửi vào buổi nào?", channel: "chính", waits_on: "me", urgency: "soon", due: d(7), kind: "question" },
+        { title: "Ngân hỏi: quỹ nhóm mẫu chia mấy người?", channel: "finance", waits_on: "me", urgency: "soon", kind: "question" },
+        { title: "Nhật hỏi: dời buổi vẽ sang Chủ nhật được không?", channel: "schedule", waits_on: "me", urgency: "soon", kind: "question" },
+        { title: "Đặt bàn cho tiệc mẫu", channel: "schedule", waits_on: "me", urgency: "later", due: d(20) },
+        { title: "Thay pin đồng hồ treo tường", channel: "finance", waits_on: "me", urgency: "later" },
+        { title: "Chọn cây cho góc bếp", channel: "chính", waits_on: "me", urgency: "later" },
+        { title: "Thư hỏi: có cần in thêm thiệp mời không?", channel: "chính", waits_on: "me", urgency: "later", due: d(8), kind: "question" },
         { title: "Tân hỏi: app ghi chú đặt tên gì?", channel: "development", waits_on: "me", urgency: "later", kind: "question" },
-        { title: "Đặt phòng cho chuyến đi mẫu", channel: "schedule", waits_on: "me", urgency: "later", due: d(20) },
-        { title: "Bài đọc tuần sau", channel: "work", waits_on: "Bình", urgency: "later" }
+        { title: "Khang hỏi: có muốn đổi sang xà đơn không?", channel: "chính", waits_on: "me", urgency: "later", kind: "question" },
+        { title: "Giữ hay bỏ chồng tạp chí cũ?", channel: "chính", waits_on: "me", urgency: "later", kind: "question" }
       ],
       night: [
         { who: "Tân", items: [{ title: "Sửa lỗi cuộn ngang ở app mẫu" }, { title: "Đưa bản thử lên để bạn xem", link: "https://ltk84.github.io/team/?mau" }] },
@@ -48,7 +63,7 @@ if (typeof TEAM !== "undefined" && typeof window !== "undefined") (function () {
   const today = TEAM.vnDay(Date.now()), day = n => TEAM.addDays(today, n), later = x => Promise.resolve(x);
   const row = (n, c) => Object.assign({ day: day(n), at: day(n) + "T04:03:00+07:00" }, TEAM.checkDaily(c));
   const before = MAU.digest(day(-1));
-  before.headline = ""; before.pending = before.pending.slice(2, 7); before.unread = ["work"];
+  before.headline = ""; before.pending = before.pending.slice(6, 15); before.unread = ["work"];
   const t = (i, n, ar, s, e, c, h) => ({ i: i, n: n, ar: ar, s: s, e: e, c: !!c, h: !!h });
   TEAM.signedIn = () => true;
   TEAM.signOut = () => later();
