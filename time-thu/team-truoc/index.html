@@ -154,7 +154,8 @@ button{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;border
 <button class="eye" id="eye" hidden></button>
 <script src="data.js?v=4"></script>
 <script src="mau.js?v=4"></script>
-<script>addEventListener('load',()=>setTimeout(()=>{const q=new URLSearchParams(location.search),c=document.getElementById('ch');if(!c||!q.get('m'))return;document.getElementById('pend').scrollIntoView();scrollBy(0,-(+q.get('y')||0));if(c.onclick&&q.get('m')>0){c.click();if(q.get('m')>1)[].slice.call(document.querySelectorAll('.opts button'))[+q.get('m')].focus()}},1200))</script>
+<script>{const q=new URLSearchParams(location.search);if(q.get('toi')){const d=document.createElement('style');d.textContent=':root{color-scheme:dark;'+/prefers-color-scheme:dark\)\{:root\{([^}]*)\}/.exec(document.querySelector('style').textContent)[1]+'}';document.head.appendChild(d)}
+if(q.get('m'))addEventListener('load',()=>setTimeout(()=>{const c=document.getElementById('ch');if(!c)return;const g=()=>{document.getElementById('pend').scrollIntoView();scrollBy(0,-(+q.get('y')||0))};g();const m=q.get('m');if(c.tagName!='BUTTON'){if(m[0]=='p'){c.selectedIndex=+m.slice(1);c.onchange({target:c});setTimeout(g,900)}return}if(m=='0')return;c.click();const o=[].slice.call(document.querySelectorAll('.opts button'));if(m[0]=='p'){o[+m.slice(1)].click();setTimeout(g,900)}else if(+m>1)o[+m-1].focus()},1200))}</script>
 <script>{
 const $=i=>document.getElementById(i),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),end=a=>a[a.length-1];
 let zz=false; // asleep: closed eyes, for a role with nothing done that night
