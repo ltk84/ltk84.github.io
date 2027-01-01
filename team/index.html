@@ -61,8 +61,24 @@ button{font-family:inherit;font-size:15px;font-weight:600;min-height:44px;border
    leaf: a task, speech bubble: a question, dashed: waiting on someone else), then
    the chosen few in words, each with a way into its channel */
 .ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}.ph h2{margin:0;white-space:nowrap}
-.sel{position:relative;display:block}.sel select{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;font-family:inherit;font-size:16px;font-weight:600;line-height:20px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:22px;height:44px;max-width:190px;margin:0;padding:0 40px 0 16px;text-overflow:ellipsis}
-.sel svg{position:absolute;right:13px;top:50%;width:20px;height:20px;margin-top:-10px;pointer-events:none}
+/* channel filter: a pill that opens the page's own list, since a phone or a browser
+   draws the built-in one its own way */
+.sel{position:relative}
+.sel>button{display:flex;align-items:center;max-width:190px;height:44px;padding:0 12px 0 16px;color:var(--ink);background:var(--card);border-color:var(--line);font-size:16px;line-height:20px;text-align:left;transition:border-color .15s}
+.sel>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel>button svg{width:20px;height:20px;margin-left:8px;flex:none;transition:transform .18s}
+.sel [aria-expanded=true]{border-color:var(--bar)}.sel [aria-expanded=true] svg{transform:rotate(180deg)}
+.opts{position:absolute;z-index:6;right:0;top:52px;min-width:244px;max-width:330px;max-width:min(330px,calc(100vw - 32px));max-height:420px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:7px;box-shadow:0 2px 6px #0c123014,0 18px 44px #0c123038;transform-origin:calc(100% - 40px) 0;animation:opn .16s cubic-bezier(.2,.8,.3,1)}
+.opts.up{top:auto;bottom:52px;transform-origin:calc(100% - 40px) 100%}
+@keyframes opn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
+.opts button{display:flex;align-items:center;width:100%;min-height:46px;padding:6px 10px 6px 8px;border:0;border-radius:15px;color:var(--ink);font-size:16px;font-weight:500;line-height:1.3;text-align:left}
+.opts button+button{margin-top:1px}
+.opts button:focus{outline:none;background:var(--tint)}.opts button:focus b{background:var(--card)}
+.opts span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opts svg{width:20px;height:20px;margin-right:8px;flex:none;visibility:hidden}
+.opts b{min-width:28px;margin-left:12px;padding:3px 8px;border-radius:12px;background:var(--tint);color:var(--soft);font-size:14px;font-weight:600;line-height:18px;text-align:center}
+.opts [aria-selected=true]{font-weight:700}.opts [aria-selected=true] svg{visibility:visible}.opts button[aria-selected=true] b{background:var(--bar);color:var(--card)}
+@media(prefers-reduced-motion:reduce){.opts{animation:none}.sel>button svg{transition:none}}
 .kd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.kd button{color:var(--ink);border-color:var(--line);font-size:13px;font-weight:600;padding:7px 2px 6px;border-radius:16px;line-height:1.3}.kd b{font-size:19px;vertical-align:middle}.kd svg{width:27px;height:30px;vertical-align:middle;margin-right:7px}.kd [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
 .ln{background:var(--tint);border-radius:20px;padding:4px 8px 9px;margin-bottom:8px}.ln.urg{background:var(--warm)}
 .lh{display:block;width:100%;text-align:left;border:0;border-radius:12px;color:var(--ink);font-size:16px;font-weight:700;padding:4px 7px;line-height:36px}.lh i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:9px;vertical-align:-1px}.lh u{text-decoration:none;font-weight:600;color:var(--soft);margin-left:7px}.lh em{float:right}.lh svg{width:20px;height:20px;vertical-align:middle}.lh[aria-pressed=true] svg{transform:rotate(180deg)}
@@ -215,6 +231,33 @@ const mark=(x,t,bg='var(--card)')=>{const c=UC[x.urgency]||'var(--soft)',k=kd(x)
 const way=x=>{const a=whom(x),u=x.channel_link||x.link,t=(a?face(a)+a+' · ':'')+E(x.channel);return u?`<a class="wh" href="${E(u)}" target="_blank" rel="noopener"><span class="sr">Mở kênh: </span>${t}<svg class="go2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" style="fill:none;stroke:var(--soft);stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/></svg></a>`:`<span class="wh">${t}</span>`};
 // first free row for each [from,to], so blocks at the same hour sit under each other
 const rows=(L,f)=>{const ends=[];L.forEach(x=>{const s=f(x);let r=0;while(ends[r]>s[0])r++;ends[r]=s[1];x.row=r});return ends.length};
+/* The channel list. Opens under its button, or above it when there is more room
+   there; closes on a pick, a tap elsewhere, Esc or Tab. Arrows, Home, End and the
+   first letters move in it. `shut` closes an open list and is null otherwise; a
+   repaint (new figures, the eye button) opens it again where it was. */
+let shut=null;
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
+const chan=(L,cur,done)=>{const box=$('sel'),btn=$('ch'),again=!!shut;if(shut)shut();
+ const open=at=>{const el=document.createElement('div');el.className='opts';el.setAttribute('role','listbox');el.setAttribute('aria-label','Kênh');
+  el.innerHTML=L.map(x=>`<button role="option" tabindex="-1" aria-selected="${x[0]===cur}" aria-label="${E(x[1])}, ${x[2]} mục"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500" style="fill:none;stroke:var(--bar);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round"/></svg><span>${E(x[1])}</span><b>${x[2]}</b></button>`).join('');
+  box.appendChild(el);btn.setAttribute('aria-expanded','true');
+  const r=btn.getBoundingClientRect(),low=innerHeight-r.bottom-20,top=r.top-20,up=low<Math.min(el.offsetHeight,240)&&top>low,O=[].slice.call(el.children);
+  if(up)el.classList.add('up');el.style.maxHeight=Math.max(150,Math.min(420,up?top:low))+'px';
+  const go=i=>{const o=O[(i+O.length)%O.length];o.focus({preventScroll:true});if(o.offsetTop<el.scrollTop)el.scrollTop=o.offsetTop-7;else if(o.offsetTop+o.offsetHeight>el.scrollTop+el.clientHeight)el.scrollTop=o.offsetTop+o.offsetHeight-el.clientHeight+7};
+  const out=e=>{if(!box.contains(e.target))shut()};let typed='',tm=0;
+  shut=back=>{shut=null;document.removeEventListener('pointerdown',out,true);if(el.parentNode)el.parentNode.removeChild(el);btn.setAttribute('aria-expanded','false');if(back)btn.focus({preventScroll:true})};
+  document.addEventListener('pointerdown',out,true);
+  O.forEach((o,i)=>{o.onclick=()=>{const v=L[i][0];shut(v===cur);if(v!==cur)done(v)};o.onpointermove=e=>{if(e.pointerType=='mouse'&&document.activeElement!==o)o.focus({preventScroll:true})}});
+  el.onkeydown=e=>{const i=O.indexOf(document.activeElement),k=e.key;
+   if(k=='ArrowDown')go(i+1);else if(k=='ArrowUp')go(i-1);else if(k=='Home')go(0);else if(k=='End')go(O.length-1);
+   else if(k=='Escape')shut(true);else if(k=='Tab'){shut(true);return}
+   else if(k.length==1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(k!=' '||typed)){clearTimeout(tm);tm=setTimeout(()=>typed='',700);typed+=fold(k);const n=L.length,from=typed.length>1?i:i+1;for(let j=0;j<n;j++){const q=(from+j+n)%n;if(fold(L[q][1]).indexOf(typed)==0){go(q);break}}}
+   else return;
+   e.preventDefault()};
+  go(at==null?Math.max(0,L.findIndex(x=>x[0]===cur)):at)};
+ btn.onclick=()=>{if(shut)shut(true);else open()};
+ btn.onkeydown=e=>{if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();if(!shut)open()}};
+ if(again)open()};
 const digest=()=>{const sum=$('sum');if(!C){sum.innerHTML='';$('daily').hidden=true;return}
  const t=day(),n=hm(),fresh=C[0]&&C[0].day===t,D=C[ix];
  if(!D){$('daily').hidden=true;sum.innerHTML='<p class="say">Chưa có bản tổng hợp nào. Bản đầu tiên sẽ hiện ở đây sau 4 giờ sáng.</p>';return}
@@ -243,14 +286,14 @@ const digest=()=>{const sum=$('sum');if(!C){sum.innerHTML='';$('daily').hidden=t
  const key=(k,v)=>`data-k="${k}" data-v="${E(v)}"`,is=(k,v)=>sel.k==k&&String(sel.v)==String(v),say=s=>TEAM.money(s).map(x=>x[1]&&hide?'số tiền':x[0]).join('');
  const row=x=>`<div class="pd"><h4>${x.link===x.channel_link?M(x.title):ttl(x)}</h4>${x.note?`<p class="s">${M(x.note)}</p>`:''}<div class="tg">${way(x)}${x.waits_on=='me'?'':`<span>Chờ ${E(x.waits_on)}</span>`}${x.due?`<span class="${gap(D.day,x.due)<=0?'lt':''}">${when(x.due,D.day)}</span>`:''}</div></div>`;
  const un=d.unread.length?`<p class="s warn">Chưa đọc được: ${d.unread.map(E).join(', ')}.</p>`:'';
- $('pend').innerHTML=pen.length?`<div class="ph"><h2>Đang chờ</h2>${names.length>1?`<div class="sel"><select id="ch" aria-label="Lọc theo kênh"><option value="">Mọi kênh</option>${names.map(c=>`<option value="${E(c)}"${is('c',c)?' selected':''}>${E(c)} (${cs[c]})</option>`).join('')}</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" style="fill:none;stroke:var(--soft);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/></svg></div>`:''}</div>${un}
+ $('pend').innerHTML=pen.length?`<div class="ph"><h2>Đang chờ</h2>${names.length>1?`<div class="sel" id="sel"><button id="ch" aria-haspopup="listbox" aria-expanded="false" aria-label="Lọc theo kênh: ${sel.k=='c'?E(sel.v):'Mọi kênh'}"><span>${sel.k=='c'?E(sel.v):'Mọi kênh'}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" style="fill:none;stroke:var(--soft);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/></svg></button></div>`:''}</div>${un}
  <div class="kd" role="group" aria-label="Lọc theo loại">${KO.map(k=>{const n=pen.filter(x=>kd(x)==k).length;return n?`<button ${key('q',k)} aria-pressed="${is('q',k)}">${mark({waits_on:k=='wait'?'':'me',kind:k,title:''},D.day,'var(--tint)')}<b>${n}</b><br>${KN[k]}</button>`:''}).join('')}</div>
  <div class="lns">${UR.map(u=>{const g=P1.filter(x=>x.urgency==u[0]);return g.length?`<div class="ln ${u[0]=='now'?'urg':''}"><button class="lh" ${key('u',u[0])} aria-pressed="${is('u',u[0])}"><i class="u-${u[0]}"></i>${u[1]}<u>${g.length}</u><em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" style="fill:none;stroke:var(--soft);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/></svg></em></button><div>${g.map(x=>`<button class="mk ${!fade?'':!hit(x)?'off':sel.k=='i'?'up':''}" ${key('i',pen.indexOf(x))} aria-pressed="${is('i',pen.indexOf(x))}" aria-label="${E(KN[kd(x)]+': '+say(x.title)+(whom(x)?', '+whom(x):'')+(x.due?', '+when(x.due,D.day):''))}">${mark(x,D.day)}</button>`).join('')}</div></div>`:''}).join('')}</div>
  <div class="fo" id="fo" aria-live="polite">${sel.k=='i'?'':`<h3 class="sr">${{top:'Nên xem trước',u:(UR.find(u=>u[0]==sel.v)||[])[1],q:KN[sel.v],c:E(sel.v)}[sel.k]}</h3>`}<div class="fl">${cut.map(row).join('')}</div>${cut.length<on.length?`<button class="more" id="all">Xem thêm ${on.length-cut.length} mục</button>`:''}</div>`
  :`<h2>Đang chờ</h2><p class="s">Không còn gì bỏ ngỏ ở các kênh.</p>${un}`;
  // choosing the same thing again goes back to the first few
  const pick=(k,v)=>{sel=is(k,v)||!v&&k=='c'?{k:'top'}:{k:k,v:v};more=false;const had=$('pend').contains(document.activeElement);digest();const b=had&&[...$('pend').querySelectorAll('[data-k]')].find(b=>b.getAttribute('data-k')==k&&b.getAttribute('data-v')==v);if(b)b.focus({preventScroll:true});const f=$('fo');if(f.scrollIntoView&&f.getBoundingClientRect().top>innerHeight-150)f.scrollIntoView({block:'end',behavior:'smooth'})};
- $('pend').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>pick(b.getAttribute('data-k'),b.getAttribute('data-v')));if($('ch'))$('ch').onchange=e=>pick('c',e.target.value);if($('all'))$('all').onclick=()=>{more=true;digest()};
+ $('pend').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>pick(b.getAttribute('data-k'),b.getAttribute('data-v')));if($('ch'))chan([['','Mọi kênh',pen.length]].concat(names.map(c=>[c,c,cs[c]])),sel.k=='c'?sel.v:'',v=>{pick('c',v);$('ch').focus({preventScroll:true})});else if(shut)shut();if($('all'))$('all').onclick=()=>{more=true;digest()};
  // last night
  const li=x=>`<li>${ttl(x)}</li>`;
  $('night').innerHTML=`<h2>${eve}, ai làm gì</h2>`+(acts?TEAM.ROLES.slice().sort((a,b)=>!did(a).length-!did(b).length).map(w=>{const L=did(w);return L.length?`<div class="nt">${face(w)}<div class="bb"><strong>${w} · ${L.length} việc</strong><ul>${L.slice(0,4).map(li).join('')}</ul>${L.length>4?`<details><summary>Thêm ${L.length-4} việc</summary><ul>${L.slice(4).map(li).join('')}</ul></details>`:''}</div></div>`:''}).join('')+(z=>z.length?`<div class="zz0">${z.map(w=>face(w,true)).join('')}<span class="sr">${z.join(', ')} không có việc</span></div>`:'')(TEAM.ROLES.filter(w=>!did(w).length)):'<p>Cả đội không có việc nào.</p>');
