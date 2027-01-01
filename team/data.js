@@ -115,7 +115,6 @@ var TEAM = (function () {
       q(open + "&time_block_start=lt." + from + "&order=id"),
       q(open + "&time_block_start=is.null&all_day_date=lt." + d + "&order=id"),
       q("tasks?select=title,created_at&activity_id=is.null&created_at=gte." + from + "&created_at=lt." + to + "&order=created_at.desc&limit=12"),
-      q("tasks?select=updated_at&updated_at=not.is.null&order=updated_at.desc&limit=1"),
       q("tasks?select=title&completed=is.true&title=like.*/400%20learned*&order=id"),
       q("body_entries?select=date,weight&weight=not.is.null&order=date.desc&limit=20"),
       q("sessions?select=session_date&completed_at=not.is.null&session_date=gt." + addDays(d, -28) + "&order=session_date,id")
@@ -128,10 +127,9 @@ var TEAM = (function () {
       .sort((a, b) => !a.e - !b.e || (a.s || "99").localeCompare(b.s || "99")),
     late: r[2].length + r[3].length,
     added: r[4].map(t => ({ h: vnTime(t.created_at), n: t.title })),
-    upd: r[5].length ? vnDay(r[5][0].updated_at) : null,
-    aws: r[6].reduce((m, t) => { const x = /^(\d+)\/400 learned/.exec(t.title); return x ? Math.max(m, +x[1]) : m; }, 0),
-    wt: r[7].map(x => ({ d: x.date, w: +x.weight })),
-    se: r[8].map(x => ({ d: x.session_date }))
+    aws: r[5].reduce((m, t) => { const x = /^(\d+)\/400 learned/.exec(t.title); return x ? Math.max(m, +x[1]) : m; }, 0),
+    wt: r[6].map(x => ({ d: x.date, w: +x.weight })),
+    se: r[7].map(x => ({ d: x.session_date }))
   });
 
   /* ---------- Ledger ---------- */
@@ -204,17 +202,17 @@ var TEAM = (function () {
 
      { headline?: text,
        pending: [{ title, channel, waits_on, urgency: "now"|"soon"|"later",
-                   note?, due?: "YYYY-MM-DD", link?, private?: true }],
-       night:   [{ who, items: [{ title, link?, private?: true }] }],
+                   kind?: "question", note?, due?: "YYYY-MM-DD", link? }],
+       night:   [{ who, items: [{ title, link? }] }],
        plan:    [{ who, title, start?: "HH:MM", end?: "HH:MM", area?, task_id?,
-                   main?: true, private?: true }],
+                   main?: true }],
        unread?: [text] }
 
      who and waits_on: "me" is the page's owner; a role is Thư, Nhật, Ngân, Khang
      or Tân; waits_on may also name anyone else. night lists roles only.
-     [[…]] inside any text marks a sensitive part, private:true a whole item. The
-     eye button hides both, and amounts of money or kg even when nobody marked
-     them. task_id ties a plan line to Time, so it ticks off during the day.
+     kind "question": one of us asked and is waiting for an answer. Amounts of
+     money in any text are covered by the eye button, nothing needs marking; the
+     [[…]] and private of the first digests are read as plain text. task_id ties a plan line to Time, so it ticks off during the day.
      unread names the channels or apps the run couldn't read. */
   const ROLES = ["Thư", "Nhật", "Ngân", "Khang", "Tân"];
   const LINK = /^https:\/\/(claude\.ai|ltk84\.github\.io|github\.com\/ltk84)\/[^\s]*$/;
@@ -238,13 +236,13 @@ var TEAM = (function () {
     const data = {
       headline: text(o.headline) ? o.headline.trim() : "",
       pending: pick(o.pending, "pending", { title: any, channel: any, waits_on: any, urgency: x => x === "now" || x === "soon" || x === "later" },
-        { note: text, due: isDay, link: link, private: flag }),
+        { kind: x => x === "question", note: text, due: isDay, link: link }),
       night: list(o.night, "night").map((n, i) => {
         if (!n || !role(n.who)) { errors.push("night[" + i + "].who"); return null; }
-        return { who: n.who, items: pick(n.items, "night[" + i + "].items", { title: any }, { link: link, private: flag }) };
+        return { who: n.who, items: pick(n.items, "night[" + i + "].items", { title: any }, { link: link }) };
       }).filter(x => x),
       plan: pick(o.plan, "plan", { who: x => x === "me" || role(x), title: any },
-        { start: isTime, end: isTime, area: text, task_id: text, main: flag, private: flag }),
+        { start: isTime, end: isTime, area: text, task_id: text, main: flag }),
       unread: o.unread === undefined || o.unread === null ? [] : list(o.unread, "unread").filter(text)
     };
     return { data: data, errors: errors };
@@ -252,19 +250,19 @@ var TEAM = (function () {
   const readDaily = async () => (await all("time", "team_daily?select=day,content,updated_at&order=day.desc&limit=14"))
     .map(x => Object.assign({ day: x.day, at: x.updated_at }, checkDaily(x.content)));
 
-  /* Splits a text into [part, sensitive] pairs. Money and weights count as
-     sensitive unmarked; "50K", "3 km" and "400/400" don't. */
-  const SECRET = /\[\[([\s\S]+?)\]\]|(?:\$\s?\d[\d.,]*|\d[\d.,]*\s?(?:đồng|đ|₫|vnđ|vnd|VNĐ|VND|USD|tr|triệu|tỷ|nghìn|ngàn|k|kg)(?![0-9A-Za-zÀ-ỹ]))/g;
-  const secrets = s => {
-    const out = [], t = String(s === null || s === undefined ? "" : s);
+  /* Splits a text into [part, isMoney] pairs: 45k, 1,2 triệu, 320.000đ, $20.
+     "50K", "3 km", "61 kg" and "400/400" are not money. */
+  const MONEY = /\$\s?\d[\d.,]*|\d[\d.,]*\s?(?:đồng|đ|₫|vnđ|vnd|VNĐ|VND|USD|tr|triệu|tỷ|nghìn|ngàn|k)(?![0-9A-Za-zÀ-ỹ])/g;
+  const money = s => {
+    const out = [], t = String(s === null || s === undefined ? "" : s).replace(/\[\[|\]\]/g, "");
     let at = 0;
-    t.replace(SECRET, (m, inner, i) => { if (i > at) out.push([t.slice(at, i), false]); out.push([inner || m, true]); at = i + m.length; return m; });
+    t.replace(MONEY, (m, i) => { if (i > at) out.push([t.slice(at, i), false]); out.push([m, true]); at = i + m.length; return m; });
     if (at < t.length) out.push([t.slice(at), false]);
     return out;
   };
 
   return {
-    ROLES: ROLES, readDaily: readDaily, checkDaily: checkDaily, secrets: secrets, addDays: addDays,
+    ROLES: ROLES, readDaily: readDaily, checkDaily: checkDaily, money: money, addDays: addDays,
     signedIn: signedIn, signIn: signIn, signOut: signOut,
     readTime: readTime, readLedger: readLedger,
     sumTime: sumTime, sumLedger: sumLedger, vnDay: vnDay, vnTime: vnTime

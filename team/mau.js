@@ -8,20 +8,20 @@ var MAU = (function () {
     return {
       headline: "Hai việc gấp đều cần quyết hôm nay, chiều trống để học.",
       pending: [
-        { title: "Chọn khung giờ thi thử", channel: "schedule", waits_on: "me", urgency: "now", due: day, note: "Còn hai chỗ buổi sáng, phí [[320.000đ]]." },
+        { title: "Chọn khung giờ thi thử", channel: "schedule", waits_on: "me", urgency: "now", due: day, note: "Còn hai chỗ buổi sáng, phí 320.000đ." },
         { title: "Duyệt ảnh màn hình mới của app mẫu", channel: "development", waits_on: "me", urgency: "now", due: d(-1), link: "https://ltk84.github.io/team/?mau" },
         { title: "Ba khoản chi chưa rõ category", channel: "finance", waits_on: "me", urgency: "soon", due: d(2), note: "Tổng 145k, từ thứ Ba." },
         { title: "Câu trả lời về bảng mẫu", channel: "work", waits_on: "An", urgency: "soon", due: d(3) },
         { title: "Báo giá sửa xe", channel: "chính", waits_on: "tiệm xe", urgency: "soon", note: "Họ hẹn gọi lại trong tuần." },
-        { title: "Lịch khám [[răng]]", channel: "chính", waits_on: "me", urgency: "soon", private: true },
-        { title: "Chốt tên cho app ghi chú", channel: "development", waits_on: "me", urgency: "later" },
+        { title: "Ngân hỏi: tiền vé tháng này ghi vào mục nào?", channel: "finance", waits_on: "me", urgency: "soon", kind: "question" },
+        { title: "Tân hỏi: app ghi chú đặt tên gì?", channel: "development", waits_on: "me", urgency: "later", kind: "question" },
         { title: "Đặt phòng cho chuyến đi mẫu", channel: "schedule", waits_on: "me", urgency: "later", due: d(20) },
         { title: "Bài đọc tuần sau", channel: "work", waits_on: "Bình", urgency: "later" }
       ],
       night: [
         { who: "Tân", items: [{ title: "Sửa lỗi cuộn ngang ở app mẫu" }, { title: "Đưa bản thử lên để bạn xem", link: "https://ltk84.github.io/team/?mau" }] },
         { who: "Thư", items: [{ title: "Gom ghi chú từ ba kênh về một chỗ" }, { title: "Tra giờ mở cửa của tiệm mẫu" }, { title: "Soạn nháp mail hỏi lịch, chưa gửi" }, { title: "Dọn danh sách việc trùng" }, { title: "Lưu link tài liệu buổi học" }] },
-        { who: "Ngân", items: [{ title: "Ghi 4 khoản, tổng [[412.000đ]]" }] },
+        { who: "Ngân", items: [{ title: "Ghi 4 khoản, tổng 412.000đ" }] },
         { who: "Khang", items: [] }
       ],
       plan: [
@@ -55,8 +55,8 @@ if (typeof TEAM !== "undefined" && typeof window !== "undefined") (function () {
   // ?mau=cu and ?mau=trong show an old digest and none at all
   TEAM.readDaily = () => later(/mau=trong/.test(location.search) ? [] : /mau=cu/.test(location.search) ? [row(-1, before)] : [row(0, MAU.digest(today)), row(-1, before)]);
   TEAM.readTime = () => later({
-    today: [t("m1", "Họp nhóm mẫu", "Work", "09:30", "10:30", true), t("m2", "Viết tài liệu thiết kế", "Work", "10:45", "12:15"), t("m3", "Học chương 4", "School", "14:00", "16:30"), t("m4", "Uống nước", "Personal", "08:00", "08:05", true, true)],
-    late: 1, added: [{ h: "08:15", n: "Mua đồ 200k" }], upd: today, aws: 120,
+    today: [t("m1", "Họp nhóm mẫu", "Work", "09:30", "10:30", true), t("m2", "Viết tài liệu thiết kế", "Work", "10:45", "12:15"), t("m3", "Học chương 4", "School", "14:00", "16:30"), t("m4", "Uống nước", "Personal", "08:00", "08:05", true, true), t("m5", "Gửi lại biên bản họp", "Work", "16:45", "17:15")],
+    late: 1, added: [{ h: "08:15", n: "Mua đồ 200k" }], aws: 120,
     wt: [0, -2, -4, -6, -8].map((n, i) => ({ d: day(n), w: 61.5 + i * 0.3 })), se: [-1, -3, -6].map(n => ({ d: day(n) }))
   });
   TEAM.readLedger = () => later({

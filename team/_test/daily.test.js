@@ -1,7 +1,7 @@
 // node --test team/_test/daily.test.js      (no dependencies; Pages skips _test)
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
 const TEAM = require("../data.js"), MAU = require("../mau.js");
-const cover = s => TEAM.secrets(s).map(x => x[1] ? "•" : x[0]).join("");
+const cover = s => TEAM.money(s).map(x => x[1] ? "•" : x[0]).join("");
 
 test("the sample digest is clean", () => {
   const r = TEAM.checkDaily(MAU.digest("2026-03-10"));
@@ -25,11 +25,16 @@ test("only known sites can be linked", () => {
   ["http://claude.ai/x", "https://claude.ai.evil.com/", "https://claude.ai@evil.com/", "https://github.com/other/x"].forEach(l => assert(!ok(l), l));
 });
 
-test("amounts are covered even when nobody marked them, distances and counts aren't", () => {
-  assert.strictEqual(cover("Trả [[Bình]] 1.250.000đ, còn 45k và 1,2 triệu, cân 61,5 kg, $20"), "Trả • •, còn • và •, cân •, •");
-  ["UTMB 50K", "chạy 5 km", "400/400 câu", "2 đội", "7 trang", "3 khoản", "10:30"].forEach(s => assert.strictEqual(cover(s), s));
-  assert.deepStrictEqual(TEAM.secrets("a [[b]] c"), [["a ", false], ["b", true], [" c", false]]);
-  assert.deepStrictEqual(TEAM.secrets(null), []);
+test("money is covered, nothing else is, and old marks read as plain text", () => {
+  assert.strictEqual(cover("Trả [[Bình]] 1.250.000đ, còn 45k và 1,2 triệu, [[90.000đ]], $20"), "Trả Bình •, còn • và •, •, •");
+  ["UTMB 50K", "chạy 5 km", "cân 61,5 kg", "400/400 câu", "2 đội", "7 trang", "3 khoản", "10:30"].forEach(s => assert.strictEqual(cover(s), s));
+  assert.deepStrictEqual(TEAM.money(null), []);
+});
+
+test("a question is kept as one, any other kind is dropped", () => {
+  const p = kind => TEAM.checkDaily({ night: [], plan: [], pending: [{ title: "a", channel: "c", waits_on: "me", urgency: "now", kind, private: true }] }).data.pending[0];
+  assert.strictEqual(p("question").kind, "question");
+  assert.deepStrictEqual(p("x"), { title: "a", channel: "c", waits_on: "me", urgency: "now" });
 });
 
 test("nothing newer than ES2017 or iOS 13's CSS", () => {
