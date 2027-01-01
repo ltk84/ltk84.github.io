@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Time, trial pictures</title>
+<style>body{margin:0;background:#d9d6cd;font:600 14px system-ui;color:#1b1a17}#g{display:flex;flex-wrap:wrap;gap:14px;padding:14px}figure{margin:0}figcaption{margin:0 0 6px}div.f{overflow:hidden;border-radius:12px;box-shadow:0 2px 12px #0003}iframe{border:0;display:block;transform-origin:0 0;background:#fff}</style>
+<div id="g" aria-hidden="true"></div><script>
+// ?w=390&h=700&z=1&p=label;;url||label;;url
+const q=new URLSearchParams(location.search),w=+q.get('w')||390,h=+q.get('h')||700,z=+q.get('z')||1;
+for(const p of (q.get('p')||'').split('||')){const [l,u]=p.split(';;');const f=document.createElement('figure');f.innerHTML='<figcaption></figcaption><div class="f"><iframe tabindex="-1"></iframe></div>';f.firstChild.textContent=l;const d=f.lastChild,i=d.firstChild;d.style.cssText=`width:${w*z}px;height:${h*z}px`;i.style.cssText=`width:${w}px;height:${h}px;transform:scale(${z})`;if(new URL(u,location).origin===location.origin)i.src=u;g.append(f)}
+</script>
